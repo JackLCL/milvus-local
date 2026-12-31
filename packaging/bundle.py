@@ -31,8 +31,11 @@ def portable_inputs(tmp):
             ROOT / ".cache/storage/fs/LICENSE"
         ).read_bytes()
         items["notices/LOCAL-LOADER"] = (
-            b"Milvus Local uses a modified GNU C Library loader (Ubuntu 2.35-0ubuntu3.19). See notices/glibc and native/rtld for the license, source, patch and rebuild instructions. This build is for private evaluation pending distribution review.\n"
+            b"Milvus Local uses a modified GNU C Library loader (Ubuntu 2.35-0ubuntu3.19). See notices/glibc and native/rtld for the license, source, patch and rebuild instructions.\n"
         )
+        wal = ROOT / "third_party/woodpecker"
+        for name in ("LICENSE.txt", "APACHE-LICENSE-2.0.txt", "server/LICENSE"):
+            items["notices/woodpecker/" + name] = (wal / name).read_bytes()
         for name, data in items.items():
             info = tarfile.TarInfo(name)
             info.size = len(data)

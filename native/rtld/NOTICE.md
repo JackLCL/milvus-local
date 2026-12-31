@@ -13,9 +13,5 @@ is specific to the Milvus Local bundle layout. It is not a system linker
 replacement. Keep the matching runtime and original source archives
 available with the changes and build instructions.
 
-The previous packaging notice says “Internal testing only.” That notice
-was written by the project packager. This source kit documents the exact
-loader and does not remove that notice, grant publication approval or
-establish rights to other bundled components. Refer to the licenses
-directory and the complete upstream source for copyright terms, warranty
-disclaimers and component-specific notices.
+See the licenses directory and the complete upstream source for copyright
+terms, warranty disclaimers and component-specific notices.
