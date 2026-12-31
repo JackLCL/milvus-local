@@ -2,3 +2,4 @@
 # Preserve the original upstream notices and signatures byte-for-byte.
 native/rtld/licenses/** -text -whitespace
 *.mp4 binary
+third_party/woodpecker/** -text -whitespace

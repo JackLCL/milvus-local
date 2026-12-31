@@ -40,3 +40,5 @@ Use `make accept` for the same-version Standalone comparison. The [extended test
 ## Distribution
 
 This source checkout contains build instructions, patches and tests. No installer or native kit is distributed here. Locally generated binaries are for private evaluation pending a separate distribution review. Preserve upstream notices. See [loader changes](native/rtld/NOTICE.md) and [source and replacement instructions](native/rtld/README.md).
+
+Review the [third-party components and licenses](THIRD_PARTY.md), including the separate terms for embedded Woodpecker server code.
