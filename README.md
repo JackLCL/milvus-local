@@ -1,50 +1,30 @@
 # Milvus Local
 
-[简体中文](README.zh-CN.md) · [Watch the 55-second demo](docs/milvus-local-quickstart.mp4) · [Build from source](BUILD.md)
+[简体中文](README.zh-CN.md) · [Local build demo](docs/milvus-local-quickstart.mp4) · [Build from source](BUILD.md)
 
-**Type `milvus` to run native Milvus on your machine.** Your Python jobs, Node.js apps and agents can share a persistent database at `http://127.0.0.1:19530`. Running the installed service requires no Docker or separate storage setup.
+**Run native Milvus locally.** Apps and agents share a persistent database in one process. Running the service requires no Docker or separate setup for etcd or object storage.
 
-Local runs the Milvus engine, etcd and S3-compatible storage in one process. Use your existing SDK for vector search, BM25 full-text search, hybrid ranking and metadata filters. Move collections to Standalone with Milvus Backup when your team needs a shared deployment.
+<p align="center">
+  <img src="docs/milvus-local-demo.gif" width="800" alt="Install and start Milvus Local with curl, check readiness, insert and search three memories with PyMilvus, then run milvus stop.">
+</p>
 
 ## Install and start
 
-This is the **v3.0.8-local.2** source preview for Linux x86-64. Check the [build prerequisites](BUILD.md#prerequisites), then run the following commands from the repository root. Docker is used on the build machine to extract the pinned native dependencies.
+This is a **Linux x86-64 source preview**. Prepare the [build environment](BUILD.md#prerequisites), including Docker and tens of GiB of temporary disk space. Then build, install and start with one command.
 
 ```bash
-make build && (cd out && sha256sum -c SHA256SUMS) && bash out/install.sh --json
-export PATH="$HOME/.local/bin:$PATH"
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash
 ```
 
-```bash
-milvus                # Start or reuse the running instance
-milvus status --json  # Check ready, uri and pid
-milvus version        # Show Local and core versions
-milvus stop           # Stop the service and keep the data
-```
+The [installer](install.sh) fetches a pinned revision, builds it in a temporary directory and verifies the package. When you see `"ready":true`, connect to `http://127.0.0.1:19530`. If you already have a checkout, run `make install` from the repository root.
 
-Run `milvus` again to reopen the same data under `~/.milvus/data`. Agents can call `milvus --json` and connect to the returned `uri` once `ready` is true.
+## Run a search
 
-## Runtime footprint
-
-The default build uses the native libraries from the Milvus 3.0.8 CPU image. See the [build prerequisites](BUILD.md#prerequisites) for the compiler host.
-
-| Linux x86-64 | Observed in testing |
-|---|---|
-| Self-extracting package and installed size | **162.55 MB**, expanding to one 958 MB executable |
-| Smallest tested startup environment | **1 CPU, 512 MiB RAM, 2 GiB workspace**, no swap |
-| Empty database restart | **1.29 seconds** from running `milvus` to CLI readiness on a 16-thread host |
-| Empty database RSS | **127 MiB**, about **76%** less than the three containers on the same host |
-| Idle CPU | 2.9% of one CPU |
-
-The small environment completed installation, a REST call, shutdown and restart. Allow extra space for data and backups. We measured memory, CPU and search on the 16-thread host. Local and Compose Standalone both verified all 10,000 vectors of 384 dimensions and achieved 100% Recall@10. One client measured **273.0 and 271.8 vector searches per second**, respectively. Standalone handled batch inserts faster. [See the read and write comparison and method](docs/measurements.md).
-
-## Try agent memory
-
-Start Milvus, then run the [Python example](examples/search.py) from the repository root. Only the example needs PyMilvus. The video uses `jq` to select JSON fields. It includes three small vectors so you can run it without a model or API key.
+Use your Milvus SDK for vector search, BM25 full-text search, hybrid search and metadata filters. The [example](examples/search.py) includes three vectors and needs no model or API key. Run it in a Python virtual environment.
 
 ```bash
 python -m pip install pymilvus==3.0.7
-python examples/search.py
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/examples/search.py | python
 ```
 
 ```text
@@ -52,15 +32,21 @@ Inserted: 3
 Top match: 报告用中文写
 ```
 
-Lee has the closest vector, but the filter restricts the search to Sam's two memories. The result is Sam's preference for reports in Chinese. The example drops only the temporary collection it created. Here is the search call.
+The filter `user == "sam"` retrieves Sam’s preference for reports in Chinese. The example removes only its temporary collection when it finishes.
 
-```python
-hits = db.search(
-    collection_name=name, data=[[1.0, 0.0, 0.0]],
-    filter='user == "sam"', limit=1, output_fields=["text"],
-    consistency_level="Strong",
-)
+## Manage the service
+
+```bash
+milvus status   # Check readiness
+milvus stop     # Stop and keep your data
+milvus          # Start again
 ```
+
+Agents can read `ready` and `uri` from `milvus status --json`. Data stays in `~/.milvus/data`. If your shell cannot find `milvus`, use `~/.local/bin/milvus` instead, for example `~/.local/bin/milvus stop`.
+
+## Runtime footprint
+
+The default source build produces a **162.55 MB** self-extracting package. We verified startup with 1 CPU, 512 MiB RAM and a 2 GiB workspace. [See startup time, memory and read/write measurements](docs/measurements.md).
 
 ## Choose a deployment
 
@@ -85,4 +71,4 @@ We tested the compact build of this version with Python, Node.js, Java and Go fo
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) and [Lingua resources](native/lingua/README.md) download on first use. See the [installer guide](installer/README.md) and [native engine overview](engine/README.md).
 
-This checkout is for local development. The generated packages are for private evaluation pending distribution review. See [build inputs and notices](BUILD.md#distribution).
+Report problems in [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) or read the [contribution guide](CONTRIBUTING.md). Locally generated packages are for private evaluation pending [distribution review](BUILD.md#distribution).

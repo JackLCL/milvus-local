@@ -32,6 +32,7 @@ test:
 	GOWORK=off go test ./cmd/milvus
 	GOWORK=off go test -tags localbundle,portable ./cmd/milvus
 	python3 -BS experiments/c2_acceptance/test_external.py
+	python3 -IBS installer/test_source.py
 
 setup:
 	bash tests/setup.sh
