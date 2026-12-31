@@ -3,6 +3,19 @@ SHELL := /bin/bash
 
 build: release
 
+# Lifecycle shortcuts work even when ~/.local/bin is not on the caller's PATH.
+.PHONY: install start status stop
+install:
+	@$(MAKE) --no-print-directory build >&2
+	@cd out && sha256sum -c SHA256SUMS >&2
+	@bash out/install.sh --json
+
+start:
+	@"$${HOME:?}/.local/bin/milvus" --json
+
+status stop:
+	@"$${HOME:?}/.local/bin/milvus" $@ --json
+
 engine:
 	bash engine/build.sh
 
