@@ -24,7 +24,19 @@ milvus stop           # 停止服务，保留数据
 
 准备运行下面的示例时，再输入 `milvus` 即可打开原来的数据。默认数据目录为 `~/.milvus/data`。Agent 可以直接执行 `milvus --json`，等 `ready` 为 `true` 后连接返回的 `uri`。
 
-默认构建使用 Milvus 3.0.8 官方 CPU 镜像中的原生库。实测生成 **162.55 MB** 自解压包，展开后是一个 958 MB 可执行文件。请为安装包、程序、数据和备份留出空间。构建机还需保留编译和缓存空间。
+## 运行需要多少资源
+
+默认构建使用 Milvus 3.0.8 官方 CPU 镜像中的原生库。构建机的要求见[构建说明](BUILD.md#prerequisites)。
+
+| Linux x86-64 | 实测结果 |
+|---|---|
+| 自解压包与安装后大小 | **162.55 MB**，展开后一个 958 MB 的可执行文件 |
+| 已验证的最小启动环境 | **1 核、512 MiB 内存、2 GiB 工作盘**，无交换空间 |
+| 空库再次启动 | 16 逻辑核主机上，从运行 `milvus` 到返回就绪状态为 **1.29 秒** |
+| 空库常驻内存 | **127 MiB**，比同机三容器部署低约 **76%** |
+| 空闲 CPU | 相当于单核的 2.9% |
+
+最小环境完成了安装、首次 REST 调用、停止和重启。实际部署请为数据和备份留出空间。资源占用和检索另在 16 逻辑核主机测量。使用同一组 1 万条 384 维向量，Local 和 Compose Standalone 都通过了逐条核验，前十召回率均为 100%。单客户端向量检索分别达到 **273.0 和 271.8 QPS**，批量写入则由 Standalone 更快。[查看同机读写对比和测试方法](docs/measurements.md)。
 
 ## 试一次 Agent 记忆检索
 
@@ -69,7 +81,7 @@ milvus restore ./saved --suffix _copy
 milvus migrate --help
 ```
 
-我们用 Python、Node.js、Java 和 Go 对照验证了读写和检索。源端离线后，快照和 binlog 备份分别恢复到新的 Compose 实例，并核对了主键、向量、标量、更新和删除结果。迁移时按[迁移指南](migration/MILVUS_BACKUP.md)配置目标服务和对象存储，验证数据后再切换 SDK 连接地址。
+在同版本的精简构建中，我们用 Python、Node.js、Java 和 Go 对照验证了读写和检索。源端离线后，快照和 binlog 备份分别恢复到新的 Compose 实例，并核对了主键、向量、标量、更新和删除结果。迁移时按[迁移指南](migration/MILVUS_BACKUP.md)配置目标服务和对象存储，验证数据后再切换 SDK 连接地址。
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) 和 [Lingua 语言资源](native/lingua/README.md)均在首次需要时下载。更多信息见[安装说明](installer/README.md)和[原生引擎](engine/README.md)。
 

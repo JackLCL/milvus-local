@@ -24,7 +24,19 @@ milvus stop           # Stop the service and keep the data
 
 Run `milvus` again to reopen the same data under `~/.milvus/data`. Agents can call `milvus --json` and connect to the returned `uri` once `ready` is true.
 
-The default build uses the native libraries from the Milvus 3.0.8 CPU image. Its self-extracting package measured **162.55 MB** and the installed executable measured 958 MB. Allow extra space for both files, your data and backups. The source build also needs temporary storage for the toolchain and native inputs.
+## Runtime footprint
+
+The default build uses the native libraries from the Milvus 3.0.8 CPU image. See the [build prerequisites](BUILD.md#prerequisites) for the compiler host.
+
+| Linux x86-64 | Observed in testing |
+|---|---|
+| Self-extracting package and installed size | **162.55 MB**, expanding to one 958 MB executable |
+| Smallest tested startup environment | **1 CPU, 512 MiB RAM, 2 GiB workspace**, no swap |
+| Empty database restart | **1.29 seconds** from running `milvus` to CLI readiness on a 16-thread host |
+| Empty database RSS | **127 MiB**, about **76%** less than the three containers on the same host |
+| Idle CPU | 2.9% of one CPU |
+
+The small environment completed installation, a REST call, shutdown and restart. Allow extra space for data and backups. We measured memory, CPU and search on the 16-thread host. Local and Compose Standalone both verified all 10,000 vectors of 384 dimensions and achieved 100% Recall@10. One client measured **273.0 and 271.8 vector searches per second**, respectively. Standalone handled batch inserts faster. [See the read and write comparison and method](docs/measurements.md).
 
 ## Try agent memory
 
@@ -69,7 +81,7 @@ milvus restore ./saved --suffix _copy
 milvus migrate --help
 ```
 
-We compared reads, writes and searches with Python, Node.js, Java and Go. With the source offline, we restored snapshot and binlog backups into separate fresh Compose instances and verified primary keys, vectors, scalar fields, updates and deletes. Follow the [migration guide](migration/MILVUS_BACKUP.md) to configure the target service and object storage. Verify your data before switching the SDK endpoint.
+We tested the compact build of this version with Python, Node.js, Java and Go for reads, writes and searches. With the source offline, we restored snapshot and binlog backups into separate fresh Compose instances and verified primary keys, vectors, scalar fields, updates and deletes. Follow the [migration guide](migration/MILVUS_BACKUP.md) to configure the target service and object storage. Verify your data before switching the SDK endpoint.
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) and [Lingua resources](native/lingua/README.md) download on first use. See the [installer guide](installer/README.md) and [native engine overview](engine/README.md).
 
