@@ -1,50 +1,30 @@
 # Milvus Local
 
-[English](README.md) · [55 秒演示](docs/milvus-local-quickstart.mp4) · [从源码构建](BUILD.md)
+[English](README.md) · [本地构建演示](docs/milvus-local-quickstart.mp4) · [从源码构建](BUILD.md)
 
-**输入 `milvus`，在本机启动原生 Milvus。** 运行服务无需 Docker，无需单独配置 etcd 或对象存储。Python 脚本、Node.js 应用和 Agent 可以同时连接 `http://127.0.0.1:19530`，共用一份持久化数据。
+**在本机运行原生 Milvus。** 一个进程就能为应用和 Agent 提供持久化检索服务。运行时无需 Docker，也不用单独配置 etcd 和对象存储。
 
-Local 将 Milvus 引擎、etcd 和兼容 S3 的对象存储放进一个服务进程。你可以用现有 SDK 实现向量检索、BM25 全文检索、混合排序和元数据过滤，再用 Milvus Backup 把集合迁到 Standalone。
+<p align="center">
+  <img src="docs/milvus-local-demo.zh-CN.gif" width="800" alt="用 curl 下载并启动 Milvus Local，查看状态，用 PyMilvus 写入和检索三条记忆，再用 milvus stop 关闭。">
+</p>
 
 ## 安装和启动
 
-这是 **v3.0.8-local.2** 的 Linux x86-64 源码预览版。先在构建机准备[编译环境](BUILD.md#prerequisites)，在仓库根目录执行以下命令。构建时使用 Docker 从官方镜像提取锁定版本的原生库。
+当前发布的是 **Linux x86-64 源码预览版**。请先准备[编译环境](BUILD.md#prerequisites)，包括 Docker 和数十 GiB 临时磁盘空间。准备好后，运行一条命令完成构建、安装和启动。
 
 ```bash
-make build && (cd out && sha256sum -c SHA256SUMS) && bash out/install.sh --json
-export PATH="$HOME/.local/bin:$PATH"
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash
 ```
 
-```bash
-milvus                # 启动服务，已经运行时复用当前实例
-milvus status --json  # 查看 ready、uri 和 pid
-milvus version        # 查看 Local 和内核版本
-milvus stop           # 停止服务，保留数据
-```
+[安装脚本](install.sh)会拉取固定版本的源码，在临时目录编译并校验安装包。看到 `"ready":true` 即可连接 `http://127.0.0.1:19530`。已有源码的开发者可以在仓库根目录运行 `make install`。
 
-准备运行下面的示例时，再输入 `milvus` 即可打开原来的数据。默认数据目录为 `~/.milvus/data`。Agent 可以直接执行 `milvus --json`，等 `ready` 为 `true` 后连接返回的 `uri`。
+## 试一次检索
 
-## 运行需要多少资源
-
-默认构建使用 Milvus 3.0.8 官方 CPU 镜像中的原生库。构建机的要求见[构建说明](BUILD.md#prerequisites)。
-
-| Linux x86-64 | 实测结果 |
-|---|---|
-| 自解压包与安装后大小 | **162.55 MB**，展开后一个 958 MB 的可执行文件 |
-| 已验证的最小启动环境 | **1 核、512 MiB 内存、2 GiB 工作盘**，无交换空间 |
-| 空库再次启动 | 16 逻辑核主机上，从运行 `milvus` 到返回就绪状态为 **1.29 秒** |
-| 空库常驻内存 | **127 MiB**，比同机三容器部署低约 **76%** |
-| 空闲 CPU | 相当于单核的 2.9% |
-
-最小环境完成了安装、首次 REST 调用、停止和重启。实际部署请为数据和备份留出空间。资源占用和检索另在 16 逻辑核主机测量。使用同一组 1 万条 384 维向量，Local 和 Compose Standalone 都通过了逐条核验，前十召回率均为 100%。单客户端向量检索分别达到 **273.0 和 271.8 QPS**，批量写入则由 Standalone 更快。[查看同机读写对比和测试方法](docs/measurements.md)。
-
-## 试一次 Agent 记忆检索
-
-启动服务后，在仓库根目录运行[完整 Python 示例](examples/search.py)。仅 Python 示例需要 PyMilvus，演示中的 `jq` 只是用来筛选 JSON 输出。示例自带三条向量，无需模型或 API Key。
+沿用现有 Milvus SDK，就能做向量检索、BM25 全文检索、混合检索和元数据过滤。[这个示例](examples/search.py)自带三条向量，无需模型或 API Key。在 Python 虚拟环境中运行
 
 ```bash
 python -m pip install pymilvus==3.0.7
-python examples/search.py
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/examples/search.py | python
 ```
 
 ```text
@@ -52,15 +32,21 @@ Inserted: 3
 Top match: 报告用中文写
 ```
 
-Lee 的向量与查询完全匹配，但查询限定了 `user == "sam"`。因此结果来自 Sam 的两条记忆。示例结束时只删除本次生成的临时集合。下面是其中的检索调用。
+示例用 `user == "sam"` 过滤后找到了 Sam 的报告语言偏好，结束时只清理本次创建的临时集合。
 
-```python
-hits = db.search(
-    collection_name=name, data=[[1.0, 0.0, 0.0]],
-    filter='user == "sam"', limit=1, output_fields=["text"],
-    consistency_level="Strong",
-)
+## 日常使用
+
+```bash
+milvus status   # 查看状态
+milvus stop     # 关闭并保留本地数据
+milvus          # 再次启动
 ```
+
+Agent 可用 `milvus status --json` 读取 `ready` 和 `uri`。数据保存在 `~/.milvus/data`。如果终端找不到 `milvus`，请用 `~/.local/bin/milvus`，例如 `~/.local/bin/milvus stop`。
+
+## 运行环境
+
+默认源码构建生成 **162.55 MB** 的自解压包，已在 1 核、512 MiB 内存、2 GiB 工作盘上验证启动。 [查看启动时间、内存和读写性能](docs/measurements.zh-CN.md)。
 
 ## 怎么选部署方式
 
@@ -85,4 +71,4 @@ milvus migrate --help
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) 和 [Lingua 语言资源](native/lingua/README.md)均在首次需要时下载。更多信息见[安装说明](installer/README.md)和[原生引擎](engine/README.md)。
 
-本仓库供本地开发使用。构建生成的程序目前仅供内部评估，分发前需完成依赖审查。详见[构建与许可说明](BUILD.md#distribution)。
+欢迎通过 [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) 反馈问题。提交改动前可查看[贡献指南](CONTRIBUTING.md)。本地生成的二进制包仅供内部评估，详见[构建与分发说明](BUILD.md#distribution)。

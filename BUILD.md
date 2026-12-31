@@ -10,16 +10,13 @@ The native input step needs Docker on the build host. It reads a digest-pinned L
 
 ## Compile and install
 
-From a clean checkout in a private directory, run the following commands.
+From a clean checkout in a private directory, run the following command.
 
 ```bash
-make build
-(cd out && sha256sum -c SHA256SUMS)
-bash out/install.sh --json
-export PATH="$HOME/.local/bin:$PATH"
-milvus status --json
-milvus stop
+make install
 ```
+
+This runs `make build`, verifies `out/SHA256SUMS`, and runs the generated installer. Build logs go to stderr. Use `make status`, `make stop` or `make start` in this directory to manage the installed service without changing your PATH. For a package only, run `make build`.
 
 The build checks the compressed package by extracting it in a fresh directory and comparing the output byte for byte. The generated installer checks the input and the final executable. It refuses to replace another build silently. Use an isolated home to test a different revision. The [installer guide](installer/README.md) describes local paths and mirrors.
 

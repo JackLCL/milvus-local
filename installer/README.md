@@ -1,6 +1,25 @@
-# One-command install and start
+# Install and start
 
-On Linux x86-64, build the package first, then run these from the repository root.
+The [quickstart](../README.md#install-and-start) builds the source preview. The [entry script](../install.sh) checks the platform and build tools, fetches a pinned Git revision into a temporary directory and runs `make install`. The build verifies the package and final executable. Set `TMPDIR` to an executable filesystem with enough room for the build. The temporary checkout is removed on exit. The installed CLI and data stay in your home directory.
+
+The [build requirements](../BUILD.md#prerequisites) apply to the first installation. For later starts, use `~/.local/bin/milvus` directly.
+
+For scripts and agents, enable Bash pipeline error handling so a failed initial download returns a nonzero exit code. Check `ready` and read `uri` and `cli` from stdout.
+
+```bash
+set -o pipefail
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash -s -- --json
+```
+
+## Working from a checkout
+
+From the repository root, run `make install` to build, verify, install and start the service. For the [build requirements](../BUILD.md#prerequisites) and package-only workflow see the build guide.
+
+Use `make status`, `make stop` and `make start` from the repository root even when the shell cannot find `milvus`. They print JSON and use the installed executable.
+
+## Test a generated installer
+
+After building the package on Linux x86-64, run these from the repository root.
 
 ```bash
 python3 -B installer/generate.py
@@ -25,9 +44,9 @@ Builds also keep the short local name `milvus.run` as a hard link. Local
 directories with only the short name still work. A different local release
 directory can be passed with `--source /absolute/path/to/release`.
 
-## HTTPS release
+## Testing a generated installer over HTTPS
 
-Publish the trusted generated script alongside its matching versioned
+For a private test mirror, place the trusted generated script alongside its matching versioned
 `.run` file. The installer uses the exact filename from `release.json`.
 Set the default download directory at generation time for a short piped command.
 
