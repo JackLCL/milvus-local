@@ -1,0 +1,135 @@
+package objectstorage
+
+import (
+	"bytes"
+	"encoding/hex"
+	"fmt"
+	"hash/crc32"
+	"math/rand"
+	"testing"
+
+	"github.com/zilliztech/woodpecker/server/storage/cache"
+	"github.com/zilliztech/woodpecker/server/storage/codec"
+)
+
+// Reproduce the upstream construction path independently of the new sizing
+// and slicing. Fixed vectors below also check the shared record encoder.
+func localReferenceBlock(id int64, entries []*cache.BufferEntry) []byte {
+	if len(entries) == 0 {
+		return []byte{}
+	}
+	var out []byte
+	if id == 0 {
+		out = append(out, codec.EncodeRecord(&codec.HeaderRecord{
+			Version: codec.FormatVersion, FirstEntryID: entries[0].EntryId,
+		})...)
+	}
+	var block []byte
+	for _, entry := range entries {
+		data, _ := codec.ParseData(entry.Data)
+		block = append(block, codec.EncodeRecord(data)...)
+	}
+	h := codec.BlockHeaderRecord{
+		BlockNumber: int32(id), FirstEntryID: entries[0].EntryId,
+		LastEntryID: entries[len(entries)-1].EntryId,
+		BlockLength: uint32(len(block)), BlockCrc: crc32.ChecksumIEEE(block),
+	}
+	out = append(out, codec.EncodeRecord(&h)...)
+	return append(out, block...)
+}
+
+func TestLocalBlockFixture(t *testing.T) {
+	entries := []*cache.BufferEntry{
+		{EntryId: 182},
+		{EntryId: 183, Data: []byte{0, 1, 254, 255}},
+		{EntryId: 184, Data: []byte("abc")},
+	}
+	// Independently formed from version 6 little-endian fields with zlib CRC32.
+	for id, want := range map[int64]string{
+		0:   "5e22e320011000000006000000b6000000000000004844520109a0285a051c00000000000000b600000000000000b80000000000000022000000643b81cd7da4e2bc02000000005b7b4aea02040000000001feff595a8adc0203000000616263",
+		123: "f67ac615051c0000007b000000b600000000000000b80000000000000022000000643b81cd7da4e2bc02000000005b7b4aea02040000000001feff595a8adc0203000000616263",
+	} {
+		var w MinioFileWriter
+		got := w.serialize(id, entries)
+		if hex.EncodeToString(got) != want || w.headerWritten.Load() != (id == 0) {
+			t.Fatalf("block %d mismatch: %x", id, got)
+		}
+		records, err := codec.DecodeRecordList(got)
+		recordCount := 4
+		if id == 0 {
+			recordCount++
+		}
+		if err != nil || len(records) != recordCount {
+			t.Fatalf("decode %d: %v", id, err)
+		}
+		got[len(got)-1] ^= 1
+		// The list decoder intentionally returns the intact prefix.
+		if prefix, err := codec.DecodeRecordList(got); err != nil || len(prefix) != recordCount-1 {
+			t.Fatalf("wrong prefix for damaged block %d", id)
+		}
+		if _, err := codec.DecodeRecord(got[len(got)-codec.RecordHeaderSize-3:]); err == nil {
+			t.Fatalf("damaged record accepted: %d", id)
+		}
+	}
+}
+
+func TestLocalBlockRoundTrip(t *testing.T) {
+	rng := rand.New(rand.NewSource(914))
+	for i := 0; i < 55; i++ {
+		count := i % 14
+		entries := make([]*cache.BufferEntry, count)
+		for j := range entries {
+			size := rng.Intn(4097)
+			if i < 14 {
+				size = []int{0, 1, 8, 9, 255, 256, 4095, 4096, 4097, 65535, 65536, 1 << 20, 0, 73}[j]
+			}
+			b := make([]byte, size)
+			rng.Read(b)
+			entries[j] = &cache.BufferEntry{EntryId: int64(j) + 1<<34, Data: b}
+		}
+		for _, id := range []int64{0, 1, 1024} {
+			w := new(MinioFileWriter)
+			expected := localReferenceBlock(id, entries)
+			got := w.serialize(id, entries)
+			if got == nil || !bytes.Equal(got, expected) || w.headerWritten.Load() != (id == 0 && count > 0) {
+				t.Fatalf("block %d, entries %d", id, count)
+			}
+			for _, entry := range entries {
+				if len(entry.Data) > 0 {
+					entry.Data[0] ^= 0xff
+				}
+			}
+			if !bytes.Equal(got, expected) {
+				t.Fatal("buffer aliases its inputs")
+			}
+		}
+	}
+}
+
+func BenchmarkLocalBlock(b *testing.B) {
+	for _, n := range []int{1, 8} {
+		entries := make([]*cache.BufferEntry, n)
+		for i := range entries {
+			entries[i] = &cache.BufferEntry{EntryId: int64(i), Data: bytes.Repeat([]byte{byte(1 + i)}, 1536*1000/n)}
+		}
+		w := new(MinioFileWriter)
+		expected := localReferenceBlock(0, entries)
+		for _, direct := range []bool{false, true} {
+			b.Run(fmt.Sprintf("%d/direct=%t", n, direct), func(b *testing.B) {
+				b.ReportAllocs()
+				b.SetBytes(int64(len(expected)))
+				for i := 0; i < b.N; i++ {
+					var result []byte
+					if direct {
+						result = w.serialize(0, entries)
+					} else {
+						result = localReferenceBlock(0, entries)
+					}
+					if len(result) != len(expected) || (i == 0 && !bytes.Equal(result, expected)) {
+						b.Fatal("block mismatch")
+					}
+				}
+			})
+		}
+	}
+}

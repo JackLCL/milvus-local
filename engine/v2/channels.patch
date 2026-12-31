@@ -1,0 +1,42 @@
+--- a/internal/streamingnode/server/walmanager/manager_impl.go
++++ b/internal/streamingnode/server/walmanager/manager_impl.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"sync"
+ 
+ 	"github.com/milvus-io/milvus/internal/streamingnode/server/resource"
+ 	"github.com/milvus-io/milvus/internal/streamingnode/server/wal"
+@@ -19,6 +20,8 @@
+ 	"github.com/milvus-io/milvus/pkg/v3/util/typeutil"
+ )
+ 
++const localCloseParallelism = 4
++
+ var errWALManagerClosed = status.NewOnShutdownError("wal manager is closed")
+ 
+ // OpenManager create a WAL Manager, which now uses dynamic opener that can handle multiple WALNames at runtime.
+@@ -150,11 +153,20 @@
+ 	// Cancel the in-progress wal open operations, so the Open calls waiting for them can return.
+ 	m.cancelOpening()
+ 	m.lifetime.Wait()
+-	// close all underlying walLifetime.
++	// Each channel already has an independent lifetime. Run a bounded
++	// number of those drains concurrently. Preserve ordering within the
++	// channel and join every close before releasing any shared opener.
++	var closing sync.WaitGroup
++	slots := make(chan struct{}, localCloseParallelism)
+ 	m.wltMap.Range(func(channel string, wlt *walLifetime) bool {
+-		wlt.Close()
++		slots <- struct{}{}
++		closing.Go(func() {
++			defer func() { <-slots }()
++			wlt.Close()
++		})
+ 		return true
+ 	})
++	closing.Wait()
+ 	m.lifetime.SetState(managerStopped)
+ 	m.lifetime.Wait()
+ 

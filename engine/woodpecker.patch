@@ -1,0 +1,16 @@
+--- a/server/storage/objectstorage/writer_impl.go
++++ b/server/storage/objectstorage/writer_impl.go
+@@ -661,6 +661,13 @@
+ 			if f.closed.Load() {
+ 				return
+ 			}
++			// No contiguous entries means rollBufferUnsafe would have nothing to
++			// submit. Avoid building a trace, metrics and locks on every idle tick.
++			// A concurrent append is covered by the next tick. Always run Sync on
++			// storage failure so that pending entries (including gaps) are notified.
++			if b := f.buffer.Load(); f.storageWritable.Load() && b != nil && b.ExpectedNextEntryId.Load() == b.FirstEntryId {
++				continue
++			}
+ 			ctx, sp := logger.NewIntentCtx(SegmentWriterScope, "run_sync")
+ 			err := f.Sync(ctx)
+ 			if err != nil {

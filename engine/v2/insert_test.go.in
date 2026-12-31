@@ -1,0 +1,123 @@
+package channelmgr
+
+import (
+	"context"
+	"math"
+	"strings"
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/milvus-io/milvus-proto/go-api/v3/schemapb"
+	"github.com/milvus-io/milvus/pkg/v3/mq/msgstream"
+	"github.com/milvus-io/milvus/pkg/v3/streaming/util/message"
+	"github.com/milvus-io/milvus/pkg/v3/util/paramtable"
+)
+
+func localVectorField(rows, dim int) *schemapb.FieldData {
+	v := make([]float32, rows*dim)
+	for i := range v {
+		v[i] = math.Float32frombits(uint32(i) * 0x85ebca6b)
+	}
+	return &schemapb.FieldData{Type: schemapb.DataType_FloatVector, FieldId: 102, FieldName: "embedding", Field: &schemapb.FieldData_Vectors{Vectors: &schemapb.VectorField{Dim: int64(dim), Data: &schemapb.VectorField_FloatVector{FloatVector: &schemapb.FloatArray{Data: v}}}}}
+}
+
+func TestLocalVectorPacking(t *testing.T) {
+	key := paramtable.Get().PulsarCfg.MaxMessageSize.Key
+	defer paramtable.Get().Reset(key)
+	for _, split := range []string{"4194304", "4096", "64"} {
+		if err := paramtable.Get().Save(key, split); err != nil {
+			t.Fatal(err)
+		}
+		for _, rows := range []int{1, 15, 16, 37, 1000} {
+			texts := make([]string, rows)
+			offsets := make([]int, rows)
+			for i := range texts {
+				texts[i] = strings.Repeat("A", i%5)
+				offsets[i] = rows - i - 1
+			}
+			input := newVarCharInsertMsgForPackTest(texts...)
+			source := localVectorField(rows, 384)
+			input.FieldsData = append(input.FieldsData, source)
+			before, err := proto.Marshal(input.InsertRequest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			packets, err := GenInsertMsgsByPartition(context.Background(), 9, 7, "p", offsets, "chan", input, message.WALNameWoodpecker)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if split == "4194304" && len(packets) != 1 {
+				t.Fatal("unexpected split")
+			}
+			if split == "64" && len(packets) != rows {
+				t.Fatal("missing split")
+			}
+			n := 0
+			want := source.GetVectors().GetFloatVector().GetData()
+			for _, p := range packets {
+				msg := p.(*msgstream.InsertMsg)
+				got := msg.FieldsData[1].GetVectors().GetFloatVector().GetData()
+				if len(got) != int(msg.NumRows)*384 {
+					t.Fatal("wrong length")
+				}
+				if split == "4194304" && rows >= 16 && cap(got) != len(got) {
+					t.Fatalf("capacity %d, length %d", cap(got), len(got))
+				}
+				for i := 0; i < int(msg.NumRows); i++ {
+					row := offsets[n]
+					if msg.RowIDs[i] != int64(row+1) || msg.FieldsData[0].GetScalars().GetStringData().Data[i] != texts[row] {
+						t.Fatal("field order changed")
+					}
+					for j := range 384 {
+						if math.Float32bits(got[i*384+j]) != math.Float32bits(want[row*384+j]) {
+							t.Fatalf("vector bits row=%d index=%d", row, j)
+						}
+					}
+					n++
+				}
+				got[0] = 42
+			}
+			after, err := proto.Marshal(input.InsertRequest)
+			if err != nil || string(before) != string(after) || n != rows {
+				t.Fatal("source aliased or rows lost")
+			}
+		}
+	}
+}
+func TestLocalVectorCapacityLimits(t *testing.T) {
+	src := localVectorField(64, 4)
+	dst := localVectorField(1, 4)
+	hint := func(rows int) { reserveLocalVectors([]*schemapb.FieldData{dst}, []*schemapb.FieldData{src}, rows) }
+	src.ValidData = []bool{true}
+	hint(32)
+	src.ValidData = nil
+	hint(65)
+	hint(math.MaxInt)
+	if cap(dst.GetVectors().GetFloatVector().Data) != 4 {
+		t.Fatal("untrusted size accepted")
+	}
+	hint(32)
+	if cap(dst.GetVectors().GetFloatVector().Data) != 128 {
+		t.Fatal("valid hint ignored")
+	}
+}
+
+func BenchmarkLocalVectorPacking(b *testing.B) {
+	const n, dim = 1000, 384
+	offsets := make([]int, n)
+	for i := range offsets {
+		offsets[i] = n - i - 1
+	}
+	src := newVarCharInsertMsgForPackTest(make([]string, n)...)
+	src.FieldsData = append(src.FieldsData, localVectorField(n, dim))
+	b.SetBytes(n * dim * 4)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		p, err := GenInsertMsgsByPartition(context.Background(), 9, 7, "p", offsets, "chan", src, message.WALNameWoodpecker)
+		if err != nil || len(p) != 1 || p[0].(*msgstream.InsertMsg).NumRows != n {
+			b.Fatal("wrong packing", err)
+		}
+	}
+}

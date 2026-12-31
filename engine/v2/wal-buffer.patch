@@ -1,0 +1,74 @@
+--- a/server/storage/codec/codec.go
++++ b/server/storage/codec/codec.go
+@@ -80,6 +80,17 @@
+ 
+ 	// Create record with header: CRC32(4) + Type(1) + Length(4) + Payload
+ 	buf := make([]byte, RecordHeaderSize+len(payload))
++	return encodeRecordInto(buf, r, payload)
++}
++
++// EncodeLocalDataInto writes one data record into the caller's reserved
++// block. Reuse the standard record encoder including both length and CRC.
++func EncodeLocalDataInto(dst []byte, record *DataRecord) int {
++	buf := dst[:RecordHeaderSize+len(record.Payload)]
++	return len(encodeRecordInto(buf, record, record.Payload))
++}
++
++func encodeRecordInto(buf []byte, r Record, payload []byte) []byte {
+ 	buf[4] = r.Type()                                            // Type
+ 	binary.LittleEndian.PutUint32(buf[5:], uint32(len(payload))) // Length
+ 	copy(buf[RecordHeaderSize:], payload)                        // Payload
+--- a/server/storage/objectstorage/writer_impl.go
++++ b/server/storage/objectstorage/writer_impl.go
+@@ -1994,7 +1994,18 @@
+ 		return []byte{}
+ 	}
+ 
+-	serializedData := make([]byte, 0)
++	// Reserve the block once. Header and data encoders still calculate
++	// their own checksums, and the block checksum still covers the complete
++	// encoded records. No input buffer is retained or borrowed on return.
++	const blockPrefix = codec.RecordHeaderSize + codec.BlockHeaderRecordSize
++	capacity := blockPrefix
++	if blockId == 0 {
++		capacity += codec.RecordHeaderSize + codec.HeaderRecordSize
++	}
++	for _, entry := range entries {
++		capacity += codec.RecordHeaderSize + len(entry.Data)
++	}
++	serializedData := make([]byte, 0, capacity)
+ 
+ 	// Add HeaderRecord only for the first block
+ 	if blockId == 0 {
+@@ -2011,12 +2022,15 @@
+ 		f.headerWritten.Store(true)
+ 	}
+ 
+-	// First, serialize all data records to calculate block length and CRC
+-	var blockDataBuffer []byte
++	// Fill the reserved block header after all records are complete.
++	headerStart := len(serializedData)
++	serializedData = serializedData[:capacity]
++	blockDataBuffer := serializedData[headerStart+blockPrefix:]
++	remaining := blockDataBuffer
+ 	for _, entry := range entries {
+ 		dataRecord, _ := codec.ParseData(entry.Data)
+-		encodedRecord := codec.EncodeRecord(dataRecord)
+-		blockDataBuffer = append(blockDataBuffer, encodedRecord...)
++		n := codec.EncodeLocalDataInto(remaining, dataRecord)
++		remaining = remaining[n:]
+ 	}
+ 
+ 	// Calculate block length and CRC
+@@ -2034,10 +2048,7 @@
+ 		BlockCrc:     blockCrc,
+ 	}
+ 	encodedBlockHeaderRecord := codec.EncodeRecord(blockHeaderRecord)
+-	serializedData = append(serializedData, encodedBlockHeaderRecord...)
+-
+-	// Append the pre-serialized data records
+-	serializedData = append(serializedData, blockDataBuffer...)
++	copy(serializedData[headerStart:headerStart+blockPrefix], encodedBlockHeaderRecord)
+ 
+ 	return serializedData
+ }

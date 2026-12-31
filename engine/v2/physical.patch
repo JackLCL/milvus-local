@@ -1,0 +1,40 @@
+--- a/pkg/util/hardware/hardware_info.go
++++ b/pkg/util/hardware/hardware_info.go
+@@ -78,18 +78,21 @@
+ 
+ // GetMemoryCount returns the memory count in bytes.
+ func GetMemoryCount() uint64 {
+-	// get host memory by `gopsutil`
+-	stats, err := mem.VirtualMemory()
+-	if err != nil {
+-		mlog.Warn(context.TODO(), "failed to get memory count",
+-			mlog.Err(err))
+-		return 0
++	total, ok := localPhysicalBytes()
++	if !ok {
++		stats, err := mem.VirtualMemory()
++		if err != nil {
++			mlog.Warn(context.TODO(), "failed to get memory count",
++				mlog.Err(err))
++			return 0
++		}
++		total = stats.Total
+ 	}
+ 
+ 	// get container memory by `cgroups`
+ 	limit, err := getContainerMemLimit()
+ 	// in container, return min(hostMem, containerMem)
+-	if limit > 0 && limit < stats.Total {
++	if limit > 0 && limit < total {
+ 		return limit
+ 	}
+ 
+@@ -98,7 +101,7 @@
+ 			mlog.Uint64("containerLimit", limit),
+ 			mlog.Err(err))
+ 	}
+-	return stats.Total
++	return total
+ }
+ 
+ // GetFreeMemoryCount returns the free memory in bytes.

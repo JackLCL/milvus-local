@@ -1,0 +1,87 @@
+package objectstorage
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zilliztech/woodpecker/common/channel"
+	"github.com/zilliztech/woodpecker/common/werr"
+)
+
+func TestLocalIdleWriterResumes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, client := newACKDrainTestWriter(t)
+		w.maxIntervalMs = 10
+		for block := range int64(2) {
+			client.EXPECT().PutObjectIfNoneMatch(mock.Anything, w.bucket, getBlockKey(w.segmentFileKey, block),
+				mock.Anything, mock.Anything, w.logNs, w.logIdStr).Return(nil).Once()
+		}
+		go w.run()
+		synctest.Wait()
+
+		// Advance a fake clock and let the ticker and ACK loop finish each turn.
+		ticks := func(n int) {
+			time.Sleep(time.Duration(n*w.maxIntervalMs) * time.Millisecond)
+			synctest.Wait()
+		}
+		write := func(id int64) *channel.LocalResultChannel {
+			t.Helper()
+			ch := channel.NewLocalResultChannel("local-write")
+			_, err := w.WriteDataAsync(t.Context(), id, []byte("data"), ch)
+			require.NoError(t, err)
+			return ch
+		}
+		checkACK := func(ch *channel.LocalResultChannel, id int64) {
+			t.Helper()
+			result, ok := ch.TryReadResult()
+			require.True(t, ok, "expected ACK for entry %d on next tick", id)
+			require.NoError(t, result.Err)
+			require.Equal(t, id, result.SyncedId)
+		}
+
+		before := w.lastSyncTimestamp.Load()
+		ticks(3)
+		require.Equal(t, before, w.lastSyncTimestamp.Load(), "empty ticks should skip Sync")
+
+		one := write(1)
+		ticks(2)
+		_, ok := one.TryReadResult()
+		require.False(t, ok, "must not ACK past a gap")
+		zero := write(0)
+		ticks(1)
+		checkACK(zero, 0)
+		checkACK(one, 1)
+
+		before = w.lastSyncTimestamp.Load()
+		ticks(3)
+		require.Equal(t, before, w.lastSyncTimestamp.Load(), "rolled buffer should also become idle")
+		two := write(2)
+		ticks(1)
+		checkACK(two, 2)
+	})
+}
+
+func TestLocalIdleWriterStorageFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, _ := newACKDrainTestWriter(t)
+		w.maxIntervalMs = 10
+		go w.run()
+		synctest.Wait()
+
+		// Even without a contiguous prefix a pending write must observe failure.
+		ch := channel.NewLocalResultChannel("local-failed-write")
+		_, err := w.WriteDataAsync(t.Context(), 1, []byte("gap"), ch)
+		require.NoError(t, err)
+		w.storageWritable.Store(false)
+		time.Sleep(time.Duration(w.maxIntervalMs) * time.Millisecond)
+		synctest.Wait()
+		result, ok := ch.TryReadResult()
+		require.True(t, ok)
+		require.True(t, werr.ErrStorageNotWritable.Is(result.Err))
+		require.EqualValues(t, -1, result.SyncedId)
+	})
+}

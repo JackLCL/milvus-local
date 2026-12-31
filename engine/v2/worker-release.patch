@@ -1,0 +1,90 @@
+--- a/ants.go
++++ b/ants.go
+@@ -245,7 +245,11 @@
+ 
+ 	defer func() {
+ 		ticker.Stop()
+-		atomic.StoreInt32(&p.purgeDone, 1)
++		p.lock.Lock()
++		if p.purgeCtx == purgeCtx {
++			atomic.StoreInt32(&p.purgeDone, 1)
++		}
++		p.lock.Unlock()
+ 	}()
+ 
+ 	for {
+@@ -415,6 +419,8 @@
+ // Release() to ensure that all workers are stopped and resource are released
+ // before rebooting, otherwise you may run into data race.
+ func (p *poolCommon) Reboot() {
++	p.lock.Lock()
++	defer p.lock.Unlock()
+ 	if atomic.CompareAndSwapInt32(&p.state, CLOSED, OPENED) {
+ 		atomic.StoreInt32(&p.purgeDone, 0)
+ 		p.goPurge()
+@@ -425,6 +431,20 @@
+ 	}
+ }
+ 
++// workerDone serializes the last worker's completion signal with Reboot.
++// ReleaseTimeout can also close allDone after running reaches zero. A
++// reboot must not let that worker close the next generation's channel.
++func (p *poolCommon) workerDone() {
++	if p.addRunning(-1) != 0 || !p.IsClosed() {
++		return
++	}
++	p.lock.Lock()
++	defer p.lock.Unlock()
++	if p.IsClosed() && p.Running() == 0 {
++		p.once.Do(func() { close(p.allDone) })
++	}
++}
++
+ func (p *poolCommon) addRunning(delta int) int {
+ 	return int(atomic.AddInt32(&p.running, int32(delta)))
+ }
+--- a/worker.go
++++ b/worker.go
+@@ -49,11 +49,7 @@
+ 	w.pool.addRunning(1)
+ 	go func() {
+ 		defer func() {
+-			if w.pool.addRunning(-1) == 0 && w.pool.IsClosed() {
+-				w.pool.once.Do(func() {
+-					close(w.pool.allDone)
+-				})
+-			}
++			w.pool.workerDone()
+ 			w.pool.workerCache.Put(w)
+ 			if p := recover(); p != nil {
+ 				if ph := w.pool.options.PanicHandler; ph != nil {
+--- a/worker_func.go
++++ b/worker_func.go
+@@ -49,11 +49,7 @@
+ 	w.pool.addRunning(1)
+ 	go func() {
+ 		defer func() {
+-			if w.pool.addRunning(-1) == 0 && w.pool.IsClosed() {
+-				w.pool.once.Do(func() {
+-					close(w.pool.allDone)
+-				})
+-			}
++			w.pool.workerDone()
+ 			w.pool.workerCache.Put(w)
+ 			if p := recover(); p != nil {
+ 				if ph := w.pool.options.PanicHandler; ph != nil {
+--- a/worker_func_generic.go
++++ b/worker_func_generic.go
+@@ -52,11 +52,7 @@
+ 	w.pool.addRunning(1)
+ 	go func() {
+ 		defer func() {
+-			if w.pool.addRunning(-1) == 0 && w.pool.IsClosed() {
+-				w.pool.once.Do(func() {
+-					close(w.pool.allDone)
+-				})
+-			}
++			w.pool.workerDone()
+ 			w.pool.workerCache.Put(w)
+ 			if p := recover(); p != nil {
+ 				if ph := w.pool.options.PanicHandler; ph != nil {

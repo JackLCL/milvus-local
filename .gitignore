@@ -1,0 +1,16 @@
+/.cache/
+/out/
+/.venv/
+__pycache__/
+*.pyc
+/evidence/
+/native/rtld/sources/
+/native/rtld/build-tools/
+/native/rtld/result/
+/native/rtld/custom-result/
+*.bundle
+*.run
+*.deb
+*.log
+.env
+.env.*

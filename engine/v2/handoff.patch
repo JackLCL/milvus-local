@@ -1,0 +1,52 @@
+--- a/cmd/local/main.go
++++ b/cmd/local/main.go
+@@ -9,7 +9,9 @@
+ 	_ "github.com/milvus-io/milvus/cmd/local/early" // Stop unsupported raw invocations before server initialization.
+ 	"github.com/milvus-io/milvus/cmd/local/storage"
+ 	"github.com/milvus-io/milvus/cmd/milvus"
++	"github.com/milvus-io/milvus/internal/localhandoff"
+ 	"github.com/milvus-io/milvus/pkg/v3/mlog"
++	"github.com/milvus-io/milvus/pkg/v3/util/paramtable"
+ )
+ 
+ func main() {
+@@ -17,10 +19,15 @@
+ 	if err != nil {
+ 		mlog.Fatal(context.TODO(), "Cannot initialize embedded object storage", mlog.Err(err))
+ 	}
++	localhandoff.Begin()
++	var stopped int64
+ 	defer func() {
+ 		if err := server.Close(); err != nil {
+ 			mlog.Fatal(context.TODO(), "Cannot close embedded object storage", mlog.Err(err))
+ 		}
++		// A panic, fatal exit or failed close must never publish a stop.
++		localhandoff.End(stopped)
+ 	}()
+ 	milvus.Main(os.Args)
++	stopped = paramtable.GetNodeID()
+ }
+--- a/internal/streamingcoord/server/balancer/balancer_impl.go
++++ b/internal/streamingcoord/server/balancer/balancer_impl.go
+@@ -8,6 +8,7 @@
+ 	"github.com/cockroachdb/errors"
+ 	"golang.org/x/sync/errgroup"
+ 
++	"github.com/milvus-io/milvus/internal/localhandoff"
+ 	"github.com/milvus-io/milvus/internal/streamingcoord/server/balancer/channel"
+ 	"github.com/milvus-io/milvus/internal/streamingcoord/server/resource"
+ 	"github.com/milvus-io/milvus/internal/util/sessionutil"
+@@ -753,6 +754,13 @@
+ 				err := resource.Resource().StreamingNodeManagerClient().Remove(opCtx, assignment)
+ 				if errors.Is(err, types.ErrNotAlive) {
+ 					if assignment.Channel.AccessMode == types.AccessModeRW {
++						// Only a clean, exclusively owned previous Local session can
++						// confirm this exact writer. Other lost histories still wait.
++						target := channel.CurrentAssignment().Node
++						if localhandoff.Closed(assignment.Node.ServerID, assignment.Node.Address, target.ServerID, target.Address, paramtable.GetNodeID()) {
++							b.Logger().Info(ctx, "previous local writer stopped cleanly", mlog.String("assignment", assignment.String()))
++							continue
++						}
+ 						ownerLost = true
+ 					}
+ 					b.Logger().Warn(ctx, "streaming node of channel is not alive, wal close not confirmed", mlog.String("assignment", assignment.String()))

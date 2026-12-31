@@ -1,0 +1,119 @@
+package storage
+
+import (
+	"encoding/binary"
+	"math"
+	"strconv"
+	"testing"
+
+	"github.com/apache/arrow/go/v17/arrow"
+	"github.com/apache/arrow/go/v17/arrow/array"
+	"github.com/apache/arrow/go/v17/arrow/memory"
+
+	"github.com/milvus-io/milvus-proto/go-api/v3/commonpb"
+	"github.com/milvus-io/milvus-proto/go-api/v3/schemapb"
+)
+
+func TestLocalArrowVectorBytes(t *testing.T) {
+	// Include both signed zeros, a subnormal, infinities and a non-canonical NaN.
+	bits := []uint32{0, 0x80000000, 1, 0xff800000, 0x7f800000, 0x7fa12345, 0xbf800000}
+	mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
+	defer mem.AssertSize(t, 0)
+	for _, b := range []array.Builder{
+		array.NewFixedSizeBinaryBuilder(mem, &arrow.FixedSizeBinaryType{ByteWidth: 4 * len(bits)}),
+		array.NewBinaryBuilder(mem, arrow.BinaryTypes.Binary),
+	} {
+		values := make([]float32, len(bits))
+		for i, v := range bits {
+			values[i] = math.Float32frombits(v)
+		}
+		entry := serdeMap[schemapb.DataType_FloatVector]
+		if err := entry.serialize(b, values, schemapb.DataType_None, 0, false); err != nil {
+			t.Fatal(err)
+		}
+		clear(values)
+		col := b.NewArray()
+		data := col.(interface{ Value(int) []byte }).Value(0)
+		for i, v := range bits {
+			if binary.LittleEndian.Uint32(data[4*i:]) != v {
+				t.Errorf("incorrect float32 bits at index %d", i)
+			}
+		}
+		col.Release()
+		b.Release()
+	}
+}
+
+func TestLocalRecordReserve(t *testing.T) {
+	for _, rows := range []int{1, 31, 32, 1000} {
+		const dim = 37
+		s := &schemapb.CollectionSchema{Fields: []*schemapb.FieldSchema{{
+			FieldID: 100, Name: "embedding", DataType: schemapb.DataType_FloatVector,
+			TypeParams: []*commonpb.KeyValuePair{{Key: "dim", Value: strconv.Itoa(dim)}},
+		}}}
+		ar, err := ConvertToArrowSchema(s, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
+		b := array.NewRecordBuilder(mem, ar)
+		for pass := range 2 {
+			vec := make([]float32, rows*dim)
+			for i := range vec {
+				vec[i] = float32(i + pass*100000)
+			}
+			src := &InsertData{Data: map[FieldID]FieldData{100: &FloatVectorFieldData{Data: vec, Dim: dim}}}
+			if err := BuildRecord(b, src, s); err != nil {
+				t.Fatal(err)
+			}
+			if pass == 0 && rows >= 32 && b.Field(0).Cap() != rows {
+				t.Fatal("unexpected dense reservation")
+			}
+			clear(vec)
+		}
+		rec := b.NewRecord()
+		col := rec.Column(0).(*array.FixedSizeBinary)
+		if col.Len() != rows*2 || col.NullN() != 0 {
+			t.Fatal("wrong shape")
+		}
+		for i := range col.Len() {
+			raw := col.Value(i)
+			for j := range dim {
+				if binary.LittleEndian.Uint32(raw[4*j:]) != math.Float32bits(float32((i%rows)*dim+j+(i/rows)*100000)) {
+					t.Fatalf("record changed at %d,%d", i, j)
+				}
+			}
+		}
+		rec.Release()
+		b.Release()
+		mem.AssertSize(t, 0)
+	}
+}
+
+func BenchmarkLocalRecord(b *testing.B) {
+	const rows, dim = 1000, 384
+	s := &schemapb.CollectionSchema{Fields: []*schemapb.FieldSchema{{
+		FieldID: 100, Name: "embedding", DataType: schemapb.DataType_FloatVector,
+		TypeParams: []*commonpb.KeyValuePair{{Key: "dim", Value: strconv.Itoa(dim)}},
+	}}}
+	ar, err := ConvertToArrowSchema(s, false)
+	if err != nil {
+		b.Fatal(err)
+	}
+	builder := array.NewRecordBuilder(memory.DefaultAllocator, ar)
+	defer builder.Release()
+	src := &InsertData{Data: map[FieldID]FieldData{100: &FloatVectorFieldData{Data: make([]float32, rows*dim), Dim: dim}}}
+	b.SetBytes(rows * dim * 4)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if err := BuildRecord(builder, src, s); err != nil {
+			b.Fatal(err)
+		}
+		rec := builder.NewRecord()
+		if rec.NumRows() != rows {
+			b.Fatal("incorrect rows")
+		}
+		rec.Release()
+	}
+}

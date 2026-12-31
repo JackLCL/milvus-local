@@ -1,0 +1,39 @@
+--- a/internal/flushcommon/syncmgr/pack_writer_v2.go
++++ b/internal/flushcommon/syncmgr/pack_writer_v2.go
+@@ -354,6 +354,7 @@
+ 	builder := array.NewRecordBuilder(memory.DefaultAllocator, arrowSchema)
+ 	defer builder.Release()
+ 
++	storage.ReserveLocalDenseChunks(builder, pack.insertData, bw.schema)
+ 	for _, chunk := range pack.insertData {
+ 		if err := storage.BuildRecord(builder, chunk, bw.schema); err != nil {
+ 			return nil, err
+--- a/internal/storage/sort.go
++++ b/internal/storage/sort.go
+@@ -175,6 +175,7 @@
+ 
+ 	phaseStart = time.Now()
+ 	rb := NewRecordBuilder(schema)
++	defer rb.Release()
+ 	if err := rb.prepareAppendDefaults(); err != nil {
+ 		return 0, nil, err
+ 	}
+@@ -200,7 +201,9 @@
+ 		return nil
+ 	}
+ 
+-	for _, idx := range indices {
++	width := localSortWidth(rb, srcByField)
++	rb.localReserveBatch(width, batchSize, len(indices))
++	for pos, idx := range indices {
+ 		for fi, builder := range rb.builders {
+ 			size, err := appendValueAt(builder, srcByField[fi][idx.ri], int(idx.i), rb.fields[fi], rb.defaults[fi])
+ 			if err != nil {
+@@ -216,6 +219,7 @@
+ 			if err := writeRecord(); err != nil {
+ 				return 0, nil, err
+ 			}
++			rb.localReserveBatch(width, batchSize, len(indices)-pos-1)
+ 		}
+ 	}
+ 

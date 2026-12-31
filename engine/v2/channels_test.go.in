@@ -1,0 +1,89 @@
+package walmanager
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/milvus-io/milvus/internal/mocks"
+	"github.com/milvus-io/milvus/internal/mocks/streamingnode/server/mock_wal"
+	"github.com/milvus-io/milvus/internal/streamingnode/server/resource"
+	"github.com/milvus-io/milvus/internal/streamingnode/server/wal"
+	internaltypes "github.com/milvus-io/milvus/internal/types"
+	"github.com/milvus-io/milvus/pkg/v3/streaming/util/types"
+	"github.com/milvus-io/milvus/pkg/v3/util/syncutil"
+)
+
+// Exercise the real manager and per-channel lifetimes. Hold close callbacks at
+// the start, then release them and check that every close precedes the opener.
+func TestLocalJoinChannels(t *testing.T) {
+	mixcoord := mocks.NewMockMixCoordClient(t)
+	future := syncutil.NewFuture[internaltypes.MixCoordClient]()
+	future.Set(mixcoord)
+	resource.InitForTest(t, resource.OptMixCoordClient(future))
+
+	const channels = 17
+	entered := make(chan struct{}, channels)
+	wait := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(wait) })
+	defer unblock()
+	var finished, active atomic.Int32
+	opener := mock_wal.NewMockOpener(t)
+	opener.EXPECT().Open(mock.Anything, mock.Anything).RunAndReturn(
+		func(ctx context.Context, oo *wal.OpenOption) (wal.WAL, error) {
+			w := mock_wal.NewMockWAL(t)
+			w.EXPECT().Metrics().Return(types.RWWALMetrics{}).Maybe()
+			w.EXPECT().IsAvailable().Return(true).Maybe()
+			w.EXPECT().Channel().Return(oo.Channel).Maybe()
+			w.EXPECT().Close().Run(func() {
+				if live := active.Add(1); live > localCloseParallelism {
+					t.Errorf("too many concurrent closes: %d", live)
+				}
+				entered <- struct{}{}
+				<-wait
+				active.Add(-1)
+				finished.Add(1)
+			}).Return().Once()
+			return w, nil
+		}).Times(channels)
+	opener.EXPECT().Close().Run(func() {
+		if active.Load() != 0 || finished.Load() != channels {
+			t.Error("opener closed before all channels finished draining")
+		}
+	}).Return().Once()
+	manager := newManager(opener)
+	for i := range channels {
+		require.NoError(t, manager.Open(t.Context(), types.PChannelInfo{
+			Name: fmt.Sprintf("local-%d", i), Term: 1,
+		}))
+	}
+	done := make(chan struct{})
+	go func() {
+		manager.Close()
+		close(done)
+	}()
+	timeout := time.After(10 * time.Second)
+	for range localCloseParallelism {
+		select {
+		case <-entered:
+		case <-timeout:
+			t.Fatal("independent closes did not start together")
+		}
+	}
+	require.Equal(t, int32(localCloseParallelism), active.Load())
+	require.Zero(t, finished.Load())
+	unblock()
+	select {
+	case <-done:
+	case <-timeout:
+		t.Fatal("blocked while joining channels")
+	}
+	require.Zero(t, active.Load())
+	require.Equal(t, int32(channels), finished.Load())
+}

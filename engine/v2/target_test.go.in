@@ -1,0 +1,141 @@
+package retry
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/milvus-io/milvus/pkg/v3/util/merr"
+)
+
+func TestLocalTargetBackoff(t *testing.T) {
+	recovering := merr.Error(merr.Status(merr.WrapErrCollectionOnRecovering(5, "waiting for channels")))
+	if !errors.Is(recovering, merr.ErrCollectionOnRecovering) {
+		t.Fatal("expected retryable recovery status after gRPC round trip")
+	}
+	for _, test := range []struct {
+		name     string
+		notifyID int64
+		status   error
+		want     time.Duration
+	}{
+		{"wake", 5, recovering, 270 * time.Millisecond},
+		{"other collection", 6, recovering, 600 * time.Millisecond},
+		{"other status", 5, merr.ErrServiceTooManyRequests, 600 * time.Millisecond},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				watch, release := WatchLocalTarget(t.Context(), 5)
+				defer release()
+				// The shared gRPC client wraps the subscription in WithCancel.
+				ctx, cancel := context.WithCancel(watch)
+				defer cancel()
+				start := time.Now()
+				go func() {
+					time.Sleep(270 * time.Millisecond)
+					LocalTargetUpdated(test.notifyID)
+				}()
+				count := 0
+				err := Handle(ctx, func() (bool, error) {
+					count++
+					if count == 3 {
+						return false, nil
+					}
+					return true, fmt.Errorf("response: %w", test.status)
+				}, Sleep(200*time.Millisecond), MaxSleepTime(time.Second), Attempts(3))
+				if err != nil || count != 3 || time.Since(start) != test.want {
+					t.Fatalf("err=%v attempts=%d elapsed=%v", err, count, time.Since(start))
+				}
+			})
+		})
+	}
+}
+
+func TestLocalTargetNoLostHintOrBusyLoop(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, release := WatchLocalTarget(t.Context(), 77)
+		defer release()
+		start := time.Now()
+		calls := 0
+		err := Handle(ctx, func() (bool, error) {
+			calls++
+			LocalTargetUpdated(77)
+			return true, merr.ErrCollectionOnRecovering
+		}, Sleep(200*time.Millisecond), MaxSleepTime(time.Second), Attempts(3))
+		if !errors.Is(err, merr.ErrCollectionOnRecovering) || calls != 3 || time.Since(start) != 400*time.Millisecond {
+			t.Fatalf("hint must be consumed once and preserve retry limit: %v %d %v", err, calls, time.Since(start))
+		}
+	})
+}
+
+func TestLocalTargetCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		ctx, release := WatchLocalTarget(ctx, 123)
+		defer release()
+		go func() {
+			time.Sleep(time.Millisecond)
+			cancel()
+			LocalTargetUpdated(123)
+		}()
+		calls := 0
+		err := Handle(ctx, func() (bool, error) {
+			calls++
+			return true, merr.ErrCollectionOnRecovering
+		}, Attempts(3), Sleep(time.Second))
+		if calls != 1 || !errors.Is(err, merr.ErrCollectionOnRecovering) {
+			t.Fatalf("continued after cancel: %d %v", calls, err)
+		}
+	})
+}
+
+func TestLocalTargetGroup(t *testing.T) {
+	a, releaseA := WatchLocalTarget(t.Context(), 5)
+	b, releaseB := WatchLocalTarget(t.Context(), 5)
+	LocalTargetUpdated(5)
+	c, releaseC := WatchLocalTarget(t.Context(), 5)
+	releaseA()
+	releaseB()
+	check := func(ctx context.Context, expected bool) {
+		t.Helper()
+		select {
+		case <-ctx.Value(localTargetKey{}).(<-chan struct{}):
+			if !expected {
+				t.Fatal("stale wakeup")
+			}
+		default:
+			if expected {
+				t.Fatal("lost wakeup")
+			}
+		}
+	}
+	check(a, true)
+	check(b, true)
+	check(c, false)
+	LocalTargetUpdated(5)
+	check(c, true)
+	releaseC()
+
+	var workers sync.WaitGroup
+	for i := range 128 {
+		id := int64(i % 4)
+		workers.Go(func() {
+			_, release := WatchLocalTarget(t.Context(), id)
+			if i%3 == 0 {
+				LocalTargetUpdated(id)
+			}
+			release()
+		})
+	}
+	workers.Wait()
+	targetMu.Lock()
+	defer targetMu.Unlock()
+	if len(targets) != 0 {
+		t.Fatalf("leaked registrations: %d", len(targets))
+	}
+}

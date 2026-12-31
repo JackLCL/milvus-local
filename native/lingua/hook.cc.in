@@ -1,0 +1,95 @@
+// In the pinned CPU build, these five C ABI calls are the analyzer entry
+// points from C++. Use its own generated declarations, including RustResult.
+// No Rust error string is allocated with a foreign allocator.
+#include "tantivy-binding.h"
+#include <cstring>
+#include <dlfcn.h>
+#include <link.h>
+#include <stdexcept>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+extern "C" int local_require_lingua(const char*);
+
+namespace {
+constexpr uintptr_t start = 70860800;
+constexpr uintptr_t end = 164089856;
+
+int find_reserve(dl_phdr_info* image, size_t, void* ptr) {
+    const auto name = std::strrchr(image->dlpi_name, '/');
+    if (!name || std::strcmp(name + 1, "libmilvus_core.so") != 0 ||
+        image->dlpi_phnum != 10)
+        return 0;
+    const auto& p = image->dlpi_phdr[2];
+    const auto& next = image->dlpi_phdr[3];
+    if (p.p_type != PT_LOAD || p.p_flags != PF_R ||
+        p.p_vaddr + p.p_filesz != start || p.p_vaddr + p.p_memsz != end ||
+        next.p_type != PT_LOAD || next.p_vaddr != end || next.p_flags != PF_R)
+        return 0;
+    *static_cast<uintptr_t*>(ptr) = image->dlpi_addr + start;
+    return 1;
+}
+
+template<typename T>
+T original(const char* name) {
+    auto fn = reinterpret_cast<T>(dlsym(RTLD_NEXT, name));
+    if (!fn) throw std::runtime_error("Milvus Local analyzer ABI mismatch");
+    return fn;
+}
+
+void prepare(const char* params) {
+    if (!params || (!std::strstr(params, "lingua") && !std::strstr(params, "\\u")))
+        return;
+    // Only C++ callers enter here. Their existing exception handling covers
+    // both index operations and the CStatus boundaries in tokenizer_c.cpp.
+    switch (local_require_lingua(params)) {
+        case 0: return;
+        case 1: throw std::runtime_error("Lingua model unavailable or corrupt. Check MILVUS_LOCAL_LINGUA_URL and the model cache, then retry.");
+        default: throw std::runtime_error("Lingua model layout mismatch");
+    }
+}
+} // namespace
+
+extern "C" int local_map_lingua(int fd) {
+    struct stat st{};
+    uintptr_t reserved = 0;
+    if (sysconf(_SC_PAGESIZE) != 4096 || fstat(fd, &st) || st.st_size != end-start ||
+        !dl_iterate_phdr(find_reserve, &reserved) || !reserved)
+        return -1;
+    // Replace only the read-only, zero-filled PT_LOAD reserve created by
+    // split.py. The data is never executable or writable in the engine.
+    auto p = reinterpret_cast<void*>(reserved);
+    return mmap(p, end-start, PROT_READ, MAP_PRIVATE | MAP_FIXED, fd, 0) == p ? 0 : -1;
+}
+
+#define RESOLVE(name) static const auto call = original<decltype(&name)>(#name)
+extern "C" RustResult tantivy_create_analyzer(const char* params, const char* info) {
+    RESOLVE(tantivy_create_analyzer);
+    prepare(params);
+    return call(params, info);
+}
+extern "C" RustResult tantivy_validate_analyzer(const char* params, const char* info) {
+    RESOLVE(tantivy_validate_analyzer);
+    prepare(params);
+    return call(params, info);
+}
+extern "C" RustResult tantivy_register_tokenizer(void* reader, const char* name,
+                                                const char* params, const char* info) {
+    RESOLVE(tantivy_register_tokenizer);
+    prepare(params);
+    return call(reader, name, params, info);
+}
+extern "C" RustResult tantivy_create_text_writer(const char* field, const char* path,
+    uint32_t version, const char* name, const char* params, const char* info,
+    uintptr_t threads, uintptr_t budget, bool memory, bool merge) {
+    RESOLVE(tantivy_create_text_writer);
+    prepare(params);
+    return call(field, path, version, name, params, info, threads, budget, memory, merge);
+}
+extern "C" RustResult tantivy_compute_phrase_match_slop(const char* params,
+    const char* query, uintptr_t qlen, const char* data, uintptr_t len, uint32_t* slop) {
+    RESOLVE(tantivy_compute_phrase_match_slop);
+    prepare(params);
+    return call(params, query, qlen, data, len, slop);
+}

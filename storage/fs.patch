@@ -1,0 +1,34 @@
+--- a/internal/core/handler/upload_part_copy.go
++++ b/internal/core/handler/upload_part_copy.go
+@@ -49,6 +49,12 @@
+ 	}
+ 
+ 	defer func() { _ = src.Reader.Close() }()
++
++	if !copySourceConditionsHold(r.Header, src) {
++		renderAPIError(ctx, w, r, s3err.PreconditionFailed, errors.New("copy source precondition failed"))
++
++		return
++	}
+ 
+ 	reader, size := io.Reader(src.Reader), src.Size
+ 
+--- a/internal/core/handler/list_objects.go
++++ b/internal/core/handler/list_objects.go
+@@ -7,6 +7,7 @@
+ 	"net/http"
+ 	"strconv"
+ 	"strings"
++	"time"
+ 
+ 	"github.com/go-faster/errors"
+ 
+@@ -145,7 +146,7 @@
+ 	for _, o := range res.Objects {
+ 		entry := ObjectInfo{
+ 			Key:          p.maybeEncode(o.Key),
+-			LastModified: o.LastModified,
++			LastModified: o.LastModified.UTC().Truncate(time.Millisecond),
+ 			ETag:         quoteETag(o.ETag),
+ 			Size:         o.Size,
+ 		}

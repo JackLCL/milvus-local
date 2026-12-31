@@ -1,0 +1,130 @@
+// Package localhandoff recognizes one previously drained writer on a local disk.
+// A missing or unusable receipt simply preserves the normal node-lost wait.
+package localhandoff
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync/atomic"
+	"syscall"
+)
+
+// The launcher passes the live lock to every engine as fd 3. The engine
+// acquires the separate object-directory lock before calling Begin.
+var current atomic.Pointer[receipt]
+
+type receipt struct {
+	path, scope, address string
+	prior                [sha256.Size]byte
+	valid                bool
+}
+
+func Begin() {
+	current.Store(acquire(3))
+}
+
+func acquire(fd int) *receipt {
+	dir := os.Getenv("MILVUS_RUN_DIR")
+	objects := os.Getenv("MILVUS_LOCAL_OBJECTS")
+	etcd := os.Getenv("ETCD_DATA_DIR")
+	key := os.Getenv("MINIO_ACCESSKEYID")
+	port := os.Getenv("STREAMINGNODE_PORT")
+	n, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || n == 0 || len(key) != 20 || len(os.Getenv("MILVUS_LOCAL_OWNER")) != 32 ||
+		os.Getenv("ETCD_USE_EMBED") != "true" || os.Getenv("MINIO_ADDRESS") != "127.0.0.1" ||
+		os.Getenv("MQ_TYPE") != "woodpecker" || os.Getenv("WOODPECKER_STORAGE_TYPE") != "minio" ||
+		os.Getenv("COMMON_STORAGETYPE") != "remote" || !filepath.IsAbs(dir) || !filepath.IsAbs(objects) ||
+		!filepath.IsAbs(etcd) {
+		return nil
+	}
+	boot, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	if err != nil || len(boot) != 37 {
+		return nil
+	}
+	lock, err := os.Lstat(filepath.Join(dir, "live.lock"))
+	if err != nil || !lock.Mode().IsRegular() || lock.Mode().Perm()&0077 != 0 {
+		return nil
+	}
+	inherited, err := os.Stat(fmt.Sprintf("/proc/self/fd/%d", fd))
+	if err != nil || !os.SameFile(inherited, lock) || syscall.Flock(fd, syscall.LOCK_EX|syscall.LOCK_NB) != nil {
+		return nil
+	}
+	scope := fmt.Sprintf("milvus-local-wal-v1/%s/%s", boot, key)
+	for _, path := range []string{dir, objects, etcd} {
+		st, err := os.Lstat(path)
+		if err != nil || !st.IsDir() || st.Mode().Perm()&0077 != 0 {
+			return nil
+		}
+		id := st.Sys().(*syscall.Stat_t)
+		scope += fmt.Sprintf("/%d-%d", id.Dev, id.Ino)
+	}
+	r := &receipt{path: filepath.Join(dir, "wal-closed-v1"), scope: scope, address: net.JoinHostPort("127.0.0.1", port)}
+	// Consume once before starting any Milvus roles. In particular, a crash
+	// on this run cannot turn the preceding successful stop into a new one.
+	info, err := os.Lstat(r.path)
+	if os.IsNotExist(err) {
+		return r
+	}
+	if err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
+	if info.Mode().Perm()&0077 == 0 && info.Size() == sha256.Size {
+		f, err := os.OpenFile(r.path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err == nil {
+			_, err = io.ReadFull(f, r.prior[:])
+			r.valid = f.Close() == nil && err == nil
+		}
+	}
+	if os.Remove(r.path) != nil || !syncDir(dir) {
+		return nil
+	}
+	return r
+}
+
+func syncDir(dir string) bool {
+	d, err := os.Open(dir)
+	if err != nil {
+		return false
+	}
+	err = d.Sync()
+	return d.Close() == nil && err == nil
+}
+
+func (r *receipt) stamp(id int64, address string) [sha256.Size]byte {
+	return sha256.Sum256([]byte(fmt.Sprintf("%s/%d/%s", r.scope, id, address)))
+}
+
+// End runs only after Main has returned normally and the embedded object
+// store has drained and closed. The inherited live lock remains held until exit.
+// The receipt is disposable. It contains no data, key material or endpoint.
+func End(id int64) {
+	r := current.Load()
+	if r == nil || id <= 0 {
+		return
+	}
+	f, err := os.OpenFile(r.path, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0600)
+	if err != nil {
+		return
+	}
+	stamp := r.stamp(id, r.address)
+	_, err = f.Write(stamp[:])
+	if err == nil {
+		err = f.Sync()
+	}
+	if f.Close() != nil || err != nil || !syncDir(filepath.Dir(r.path)) {
+		_ = os.Remove(r.path)
+	}
+}
+
+// Closed needs the exact preceding node and address, the next session number
+// and the local target. Never waive the wait on a same-session reassignment.
+func Closed(oldID int64, oldAddress string, targetID int64, targetAddress string, selfID int64) bool {
+	r := current.Load()
+	return r != nil && r.valid && oldID > 0 && targetID > oldID && targetID-oldID == 1 &&
+		selfID == targetID && targetAddress == r.address && r.prior == r.stamp(oldID, oldAddress)
+}

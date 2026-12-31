@@ -1,0 +1,179 @@
+package httpserver
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+	"testing/iotest"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+
+	"github.com/milvus-io/milvus/internal/json"
+)
+
+func TestLocalBodyRead(t *testing.T) {
+	input := bytes.Repeat([]byte("1x "), 430000)
+	for _, hint := range []int64{-1, 0, 511, 512, 513, 4096, 32767, 32768, 32769, 1 << 20, 1<<20 + 1, math.MaxInt64} {
+		for _, actual := range []int{0, 59, 512, 513, 4096, 4097, 32768, 800000, len(input)} {
+			fail := errors.New("body read failed")
+			for idx, r := range []io.Reader{bytes.NewReader(input[:actual]), iotest.DataErrReader(bytes.NewReader(input[:actual])), io.MultiReader(bytes.NewReader(input[:actual]), iotest.ErrReader(fail))} {
+				body := &http.Request{ContentLength: hint, Body: io.NopCloser(r)}
+				got, err := localRequestBody(body)
+				var expected error
+				if idx == 2 {
+					expected = fail
+				}
+				if !bytes.Equal(got, input[:actual]) || got == nil || err != expected {
+					t.Fatalf("hint %d actual %d read %d err %v", hint, actual, len(got), err)
+				}
+			}
+		}
+	}
+	for _, n := range []int{511, 512, 513, 514, 4096, 4097, 4098, 8192} {
+		fail := errors.New("document truncated")
+		r := io.MultiReader(bytes.NewReader(input[:n]), iotest.ErrReader(fail))
+		got, err := localRequestBody(&http.Request{ContentLength: 512, Body: io.NopCloser(r)})
+		if err != fail || len(got) != n {
+			t.Fatalf("lost final error at %d, err=%v", n, err)
+		}
+	}
+}
+
+func TestLocalBodyBinding(t *testing.T) {
+	for _, raw := range []string{"", " ", "{}", "null", "{", `{"collectionName":"x","data":42}`, `{"collectionName":"x","data":[[1,0,-1,2]],"limit":2}`, `{"collectionName":"x","ids":[1,3]}`, `{"collectionName":"x","data":[[1e900]]}`, `{"collectionName":"x","data":[[` + strings.Repeat("1.125,", 383) + "0.25]]}"} {
+		for _, cached := range []any{nil, []byte(nil), "ignored", []byte{}, []byte(raw)} {
+			bind := func(fast bool) (*SearchReqV2, any, error) {
+				c, _ := gin.CreateTestContext(httptest.NewRecorder())
+				c.Request = httptest.NewRequest("POST", "/", strings.NewReader(raw))
+				if cached != nil {
+					c.Set(gin.BodyBytesKey, cached)
+				}
+				req := &SearchReqV2{}
+				var err error
+				if fast {
+					err = localBindSearch(c, req)
+				} else {
+					err = c.ShouldBindBodyWith(req, binding.JSON)
+				}
+				body, _ := c.Get(gin.BodyBytesKey)
+				return req, body, err
+			}
+			r, v, e := bind(false)
+			r2, v2, e2 := bind(true)
+			if fmt.Sprint(e2) != fmt.Sprint(e) || reflect.TypeOf(e2) != reflect.TypeOf(e) || !reflect.DeepEqual(v, v2) || !reflect.DeepEqual(r, r2) {
+				t.Fatalf("binding mismatch for cached type %T raw size %d: %v vs %v", cached, len(raw), e2, e)
+			}
+		}
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	bad := errors.New("truncated")
+	c.Request = &http.Request{ContentLength: 4096, Body: io.NopCloser(iotest.ErrReader(bad))}
+	if err := localBindSearch(c, &SearchReqV2{}); err != bad {
+		t.Fatal(err)
+	}
+	if _, ok := c.Get(gin.BodyBytesKey); ok {
+		t.Fatal("failed read was cached")
+	}
+}
+
+func TestLocalFloatHint(t *testing.T) {
+	for _, n := range []int{0, 2, 64, 383, 768, 32768} {
+		for _, tail := range []string{"1.25", "null", "false", "{}", "[]", "", "-0.0", "1e700", "3.4028235e38", `"nan"`} {
+			v := "[" + strings.Repeat("1.0,", n) + tail + "]"
+			var want []float32
+			got := localFloatHint(v)
+			left := json.UnmarshalFromString(v, &want)
+			right := json.UnmarshalFromString(v, &got)
+			if fmt.Sprint(left) != fmt.Sprint(right) || reflect.TypeOf(left) != reflect.TypeOf(right) || left == nil && !reflect.DeepEqual(want, got) {
+				t.Fatalf("changed decoding of %s at %d", tail, n)
+			}
+		}
+	}
+}
+
+func BenchmarkLocalBody(b *testing.B) {
+	for _, size := range []int{4096, 845000} {
+		raw := bytes.Repeat([]byte("1"), size)
+		for _, fast := range []bool{false, true} {
+			b.Run(fmt.Sprintf("%d/prealloc=%t", size, fast), func(b *testing.B) {
+				b.SetBytes(int64(size))
+				b.ReportAllocs()
+				for range b.N {
+					body := &http.Request{ContentLength: int64(size), Body: io.NopCloser(bytes.NewReader(raw))}
+					var got []byte
+					var err error
+					if fast {
+						got, err = localRequestBody(body)
+					} else {
+						got, err = io.ReadAll(body.Body)
+					}
+					if err != nil || len(got) != size {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
+	}
+}
+
+func BenchmarkLocalFloatHint(b *testing.B) {
+	v := "[" + strings.Repeat("-0.019013,", 383) + "0.009083]"
+	for _, fast := range []bool{false, true} {
+		b.Run(fmt.Sprintf("prealloc=%t", fast), func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				var row []float32
+				if fast {
+					row = localFloatHint(v)
+				}
+				if err := json.UnmarshalFromString(v, &row); err != nil || len(row) != 384 {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+func TestLocalQueryHint(t *testing.T) {
+	for _, n := range []int{1, 2, 7, 16, 32, 384, 1024, 32768, 32769} {
+		head := "[[" + strings.Repeat("-3.25e-5,", n-1)
+		for _, tail := range []string{"4]]", "-0]]", "1e39]]", "null]]", "3],[1,2]]", "4],[]]", "4]],", "oops]]", "[4]]]", "1.e-2]]", "1e-30]]", "0.2e199]]", "0.3]] #"} {
+			v := head + tail
+			var prev [][]float32
+			now := localQueryHint(v)
+			left := json.Unmarshal([]byte(v), &prev)
+			right := json.UnmarshalFromString(v, &now)
+			if fmt.Sprint(left) != fmt.Sprint(right) || reflect.TypeOf(left) != reflect.TypeOf(right) || left == nil && !reflect.DeepEqual(prev, now) {
+				t.Fatalf("row changed at %d, suffix %s: %v / %v", n, tail, left, right)
+			}
+		}
+	}
+}
+func BenchmarkLocalQueryHint(b *testing.B) {
+	raw := "[[" + strings.Repeat("-0.019013,", 383) + "0.009083]]"
+	for _, fast := range []bool{false, true} {
+		b.Run(fmt.Sprintf("prealloc=%t", fast), func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				var rows [][]float32
+				var err error
+				if fast {
+					rows = localQueryHint(raw)
+					err = json.UnmarshalFromString(raw, &rows)
+				} else {
+					err = json.Unmarshal([]byte(raw), &rows)
+				}
+				if err != nil || len(rows) != 1 || len(rows[0]) != 384 {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

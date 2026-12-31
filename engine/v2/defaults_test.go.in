@@ -1,0 +1,73 @@
+package paramtable
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/milvus-io/milvus/pkg/v3/config"
+)
+
+func TestLocalIndexProjection(t *testing.T) {
+	m := config.NewManager()
+	defer m.Close()
+	p := knowhereConfig{IndexParam: ParamGroup{KeyPrefix: "knowhere."}}
+	p.IndexParam.Init(m)
+	check := func() {
+		t.Helper()
+		for _, name := range []string{"HNSW", "hnsw", "DISKANN", "AUTOINDEX", "bin", "äpfel", "123", "", "a.b", "X", "x", "Z"} {
+			for _, stage := range []string{SearchStage, LoadStage, BuildStage, "", "Search"} {
+				want := len(p.getIndexParam(name, stage)) > 0
+				if got := p.HasIndexParams(name, stage); got != want {
+					t.Fatalf("%q %q got %t, expected %t", name, stage, got, want)
+				}
+			}
+		}
+	}
+	check()
+	for _, key := range []string{"other.HNSW.search.ef", "knowhere.DISKANN.load.ratio", "knowhere.HNSW.search.ef", "knowhere.hnsw.search.ef", "knowhere..search.x", "knowhere.äpfel.build.x", "knowhere.a.b.search.test", "knowhere.X.Search.x"} {
+		m.SetMapConfig(key, "41")
+		check()
+		m.SetConfig(key, "42")
+		check()
+		m.DeleteConfig(key)
+		check()
+		m.SetMapConfig(key, "43")
+		check()
+		m.ResetConfig(key)
+		check()
+	}
+	p.IndexParam.GetFunc = func() map[string]string { return map[string]string{"Z.search.k": "1"} }
+	check()
+	if !p.HasIndexParams("Z", SearchStage) {
+		t.Fatal("custom getter must run")
+	}
+	p.IndexParam.GetFunc = nil
+	p.IndexParam.KeyPrefix = "other."
+	m.SetMapConfig("other.Z.search.k", "1")
+	check()
+}
+
+func BenchmarkLocalIndexProjection(b *testing.B) {
+	m := config.NewManager()
+	defer m.Close()
+	p := knowhereConfig{IndexParam: ParamGroup{KeyPrefix: "knowhere."}}
+	p.IndexParam.Init(m)
+	for i := range 1500 {
+		m.SetMapConfig(fmt.Sprintf("other.group%d.value", i), "32")
+	}
+	m.SetMapConfig("knowhere.DISKANN.load.ratio", "0.1")
+	for _, fast := range []bool{false, true} {
+		b.Run(fmt.Sprintf("filtered=%t", fast), func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				if fast {
+					if p.HasIndexParams("HNSW", SearchStage) {
+						b.Fatal("unexpected override")
+					}
+				} else if len(p.getIndexParam("HNSW", SearchStage)) > 0 {
+					b.Fatal("unexpected override")
+				}
+			}
+		})
+	}
+}

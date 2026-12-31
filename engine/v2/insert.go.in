@@ -1,0 +1,31 @@
+package channelmgr
+
+import "github.com/milvus-io/milvus-proto/go-api/v3/schemapb"
+
+// reserveLocalVectors runs after the first ordinary row copy in the first WAL
+// message. The original row loop still owns every value, null and split decision.
+// A variable-length field may still split a message, so bound the total hint
+// per partition and never use more float slots than are in the source.
+func reserveLocalVectors(dst, src []*schemapb.FieldData, rows int) {
+	if rows < 16 {
+		return
+	}
+	left := 4 << 18 // 4 MiB of float32 data across all columns
+	for i, field := range src {
+		if field.GetType() != schemapb.DataType_FloatVector || len(field.GetValidData()) != 0 {
+			continue
+		}
+		target := dst[i].GetVectors().GetFloatVector()
+		width := len(target.GetData())
+		if width == 0 || rows > left/width || rows > len(field.GetVectors().GetFloatVector().GetData())/width {
+			continue
+		}
+		n := rows * width
+		if n > cap(target.Data) {
+			buf := make([]float32, width, n)
+			copy(buf, target.Data)
+			target.Data = buf
+			left -= n
+		}
+	}
+}

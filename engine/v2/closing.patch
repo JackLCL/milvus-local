@@ -1,0 +1,75 @@
+--- a/internal/streamingnode/server/server.go
++++ b/internal/streamingnode/server/server.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"context"
+ 	"fmt"
++	"sync"
+ 
+ 	"google.golang.org/grpc"
+ 
+@@ -33,6 +34,7 @@
+ 
+ 	// basic component instances.
+ 	walManager walmanager.Manager
++	localDrain sync.Once
+ }
+ 
+ // Init initializes the streamingnode server.
+@@ -62,11 +64,20 @@
+ // Stop stops the streamingnode server.
+ func (s *Server) Stop() {
+ 	mlog.Info(context.TODO(), "stopping streamingnode server...")
+-	mlog.Info(context.TODO(), "close wal manager...")
+-	s.walManager.Close()
++	s.DrainLocalWAL()
+ 	mlog.Info(context.TODO(), "release streamingnode resources...")
+ 	resource.Release()
+ 	mlog.Info(context.TODO(), "streamingnode server stopped")
++}
++
++// DrainLocalWAL joins the existing flusher and shuts down the WAL manager.
++// Leave the node's RPC service, MixCoord client and resources alive until
++// their normal Stop. A concurrent component Stop joins this same close.
++func (s *Server) DrainLocalWAL() {
++	s.localDrain.Do(func() {
++		mlog.Info(context.TODO(), "close wal manager...")
++		s.walManager.Close()
++	})
+ }
+ 
+ // initBasicComponent initialize all underlying dependency for streamingnode.
+--- a/internal/distributed/streamingnode/service.go
++++ b/internal/distributed/streamingnode/service.go
+@@ -133,6 +133,11 @@
+ 	return nil
+ }
+ 
++// DrainLocalWAL is called only after successful initialization of all roles.
++func (s *Server) DrainLocalWAL() {
++	s.streamingnode.DrainLocalWAL()
++}
++
+ // Stop stops the server, should be call after Run returned.
+ func (s *Server) Stop() (err error) {
+ 	s.stopOnce.Do(s.stop)
+--- a/cmd/roles/roles.go
++++ b/cmd/roles/roles.go
+@@ -741,7 +741,16 @@
+ 	cdc := componentMap[typeutil.CDCRole]
+ 	proxy := componentMap[typeutil.ProxyRole]
+ 
+-	// stop coordinators first
++	// A successful append can still have a pending CreateSegment. Its
++	// flusher retries AllocSegment until MixCoord replies. Keep MixCoord
++	// available through WAL close, without acknowledging or skipping work.
++	if wrapper, ok := streamingNode.(*stopOnceComponent); ok {
++		if node, ok := wrapper.component.(*components.StreamingNode); ok {
++			node.DrainLocalWAL()
++		}
++	}
++
++	// Stop coordinators before releasing node services and resources.
+ 	coordinators := []component{mixCoord}
+ 	for idx, coord := range coordinators {
+ 		mlog.Warn(context.TODO(), "stop processing")

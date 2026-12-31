@@ -1,0 +1,52 @@
+--- a/internal/proxy/channelmgr/msg_pack.go
++++ b/internal/proxy/channelmgr/msg_pack.go
+@@ -126,6 +126,10 @@
+ 		}
+ 
+ 		typeutil.AppendFieldData(msg.FieldsData, fieldsData, int64(offset), fieldIdxs...)
++		if msg.NumRows == 0 && len(repackedMsgs) == 0 && curRowMessageSize > 0 &&
++			splitThreshold > 0 && len(rowOffsets) <= (splitThreshold-1)/curRowMessageSize {
++			reserveLocalVectors(msg.FieldsData, fieldsData, len(rowOffsets))
++		}
+ 		msg.HashValues = append(msg.HashValues, insertMsg.HashValues[offset])
+ 		msg.Timestamps = append(msg.Timestamps, insertMsg.Timestamps[offset])
+ 		msg.RowIDs = append(msg.RowIDs, insertMsg.RowIDs[offset])
+--- a/internal/storage/serde.go
++++ b/internal/storage/serde.go
+@@ -731,12 +731,14 @@
+ 				return nil
+ 			}
+ 			if vv, ok := v.([]float32); ok {
+-				dim := len(vv)
+-				byteLength := dim * 4
+-				bytesData := make([]byte, byteLength)
+-				for i, vec := range vv {
+-					bytes := math.Float32bits(vec)
+-					common.Endian.PutUint32(bytesData[i*4:], bytes)
++				// Both Arrow builders below copy the bytes before returning.
++				// Keep the portable encoding if the byte orders ever differ.
++				bytesData := arrow.Float32Traits.CastToBytes(vv)
++				if binary.NativeEndian.Uint16([]byte{1, 2}) != common.Endian.Uint16([]byte{1, 2}) {
++					bytesData = make([]byte, len(vv)*4)
++					for i, vec := range vv {
++						common.Endian.PutUint32(bytesData[i*4:], math.Float32bits(vec))
++					}
+ 				}
+ 				if builder, ok := b.(*array.FixedSizeBinaryBuilder); ok {
+ 					builder.Append(bytesData)
+@@ -1660,6 +1662,15 @@
+ 		}
+ 
+ 		switch fd := fieldData.(type) {
++		case *FloatVectorFieldData:
++			// A new FixedSizeBinaryBuilder otherwise repeatedly allocates and
++			// copies the whole column. Only pre-size a dense, validated input.
++			if fixed, ok := fBuilder.(*array.FixedSizeBinaryBuilder); ok &&
++				!fd.Nullable && !field.GetNullable() && fixed.Len() == 0 && fixed.Cap() == 0 &&
++				fd.Dim > 0 && len(fd.Data) <= 64<<20 && len(fd.Data)%fd.Dim == 0 &&
++				fd.RowNum() >= 32 && fixed.Type().(*arrow.FixedSizeBinaryType).ByteWidth == 4*fd.Dim {
++				fixed.Resize(fd.RowNum())
++			}
+ 		case *ArrayFieldData:
+ 			if fd.GetElementNullable() != field.GetElementNullable() {
+ 				return merr.WrapErrServiceInternalMsg(

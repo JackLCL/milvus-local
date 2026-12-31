@@ -1,0 +1,102 @@
+package storage
+
+import (
+	"github.com/apache/arrow/go/v17/arrow"
+	"github.com/apache/arrow/go/v17/arrow/array"
+
+	"github.com/milvus-io/milvus-proto/go-api/v3/schemapb"
+)
+
+// These are capacity hints only. Let the normal serializers handle invalid,
+// sparse, oversized and nullable inputs, and keep every existing flush point.
+const localDenseBudget = 256 << 20
+
+// ReserveLocalDenseChunks sizes each fresh fixed-width float column once for
+// a pack of inserts. BuildRecord still validates and encodes every chunk.
+func ReserveLocalDenseChunks(b *array.RecordBuilder, chunks []*InsertData, schema *schemapb.CollectionSchema) {
+	if len(chunks) < 2 || len(schema.GetStructArrayFields()) != 0 || len(b.Fields()) != len(schema.GetFields()) {
+		return
+	}
+	remaining := localDenseBudget
+	for i, f := range schema.GetFields() {
+		if f.GetDataType() != schemapb.DataType_FloatVector || f.GetNullable() {
+			continue
+		}
+		col, ok := b.Field(i).(*array.FixedSizeBinaryBuilder)
+		if !ok || col.Len() != 0 || col.Cap() != 0 {
+			continue
+		}
+		width := col.Type().(*arrow.FixedSizeBinaryType).ByteWidth
+		if width < 4 || width%4 != 0 {
+			continue
+		}
+		n := localDenseRows(chunks, f.GetFieldID(), width/4, remaining/4)
+		if n >= 32 {
+			col.Resize(n)
+			remaining -= n * width
+		}
+	}
+}
+
+func localDenseRows(chunks []*InsertData, id FieldID, dim, limit int) int {
+	total := 0
+	for _, chunk := range chunks {
+		if chunk == nil {
+			return 0
+		}
+		data, ok := chunk.Data[id].(*FloatVectorFieldData)
+		if !ok || data == nil || data.Nullable || data.Dim != dim ||
+			len(data.Data) == 0 || len(data.Data)%dim != 0 || len(data.Data) > limit-total {
+			return 0
+		}
+		total += len(data.Data)
+	}
+	return total / dim
+}
+
+// For a dense sort the exact bytes added by appendValueAt are known. No
+// prediction for variable lengths, missing columns, nulls or default filling.
+func localSortWidth(rb *RecordBuilder, sources [][]arrow.Array) uint64 {
+	var width uint64
+	for i, col := range rb.builders {
+		if rb.fields[i].GetNullable() {
+			return 0
+		}
+		switch t := col.Type().(type) {
+		case *arrow.Int64Type:
+			width += 8
+		case *arrow.FixedSizeBinaryType:
+			if t.ByteWidth <= 0 || t.ByteWidth > localDenseBudget {
+				return 0
+			}
+			width += uint64(t.ByteWidth)
+		default:
+			return 0
+		}
+		for _, src := range sources[i] {
+			if src == nil || !arrow.TypeEqual(src.DataType(), col.Type()) || src.NullN() != 0 {
+				return 0
+			}
+		}
+		if width > localDenseBudget {
+			return 0
+		}
+	}
+	return width
+}
+
+func (rb *RecordBuilder) localReserveBatch(width, batch uint64, rows int) {
+	if width == 0 || batch == 0 || rows < 32 || rb.nRows != 0 {
+		return
+	}
+	// The original loop flushes after the row that reaches the byte limit.
+	n := min(uint64(rows), 1+(batch-1)/width)
+	if n < 32 || n > localDenseBudget/width {
+		return
+	}
+	for _, col := range rb.builders {
+		if col.Len() == 0 && col.Cap() == 0 {
+			col.Resize(int(n))
+		}
+	}
+}

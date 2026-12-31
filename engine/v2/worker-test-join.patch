@@ -1,0 +1,50 @@
+--- a/ants_test.go
++++ b/ants_test.go
+@@ -972,6 +972,6 @@
+ 		t.Log("start aaa")
+ 		defer func() {
++			t.Log("stop aaa")
+ 			wg.Done()
+-			t.Log("stop aaa")
+ 		}()
+ 		for i := 0; i < 30; i++ {
+@@ -987,6 +987,6 @@
+ 		t.Log("start bbb")
+ 		defer func() {
++			t.Log("stop bbb")
+ 			wg.Done()
+-			t.Log("stop bbb")
+ 		}()
+ 		for i := 100; i < 130; i++ {
+@@ -1017,6 +1017,6 @@
+ 		t.Log("start aaa")
+ 		defer func() {
++			t.Log("stop aaa")
+ 			wg.Done()
+-			t.Log("stop aaa")
+ 		}()
+ 		for i := 0; i < 30; i++ {
+@@ -1028,6 +1028,6 @@
+ 		t.Log("start bbb")
+ 		defer func() {
++			t.Log("stop bbb")
+ 			wg.Done()
+-			t.Log("stop bbb")
+ 		}()
+ 		for i := 100; i < 130; i++ {
+@@ -1054,6 +1054,6 @@
+ 		t.Log("start aaa")
+ 		defer func() {
++			t.Log("stop aaa")
+ 			wg.Done()
+-			t.Log("stop aaa")
+ 		}()
+ 		for i := 0; i < 30; i++ {
+@@ -1065,6 +1065,6 @@
+ 		t.Log("start bbb")
+ 		defer func() {
++			t.Log("stop bbb")
+ 			wg.Done()
+-			t.Log("stop bbb")
+ 		}()
+ 		for i := 100; i < 130; i++ {

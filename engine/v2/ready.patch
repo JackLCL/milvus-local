@@ -1,0 +1,57 @@
+--- a/internal/streamingnode/server/wal/interceptors/chain_interceptor.go
++++ b/internal/streamingnode/server/wal/interceptors/chain_interceptor.go
+@@ -16,22 +16,36 @@
+ 
+ // NewChainedInterceptor creates a new chained interceptor.
+ func NewChainedInterceptor(interceptors ...Interceptor) InterceptorWithReady {
+-	return &chainedInterceptor{
++	c := &chainedInterceptor{
+ 		closed:       make(chan struct{}),
+ 		interceptors: interceptors,
+ 		appendCall:   chainAppendInterceptors(interceptors),
+ 	}
++	// A chain is fixed at construction. Preserve the original per-append
++	// readiness check if even one stage declares a recovery barrier.
++	for _, stage := range interceptors {
++		if _, ok := stage.(InterceptorWithReady); ok {
++			return c
++		}
++	}
++	c.alwaysReady = make(chan struct{})
++	close(c.alwaysReady)
++	return c
+ }
+ 
+ // chainedInterceptor chains all interceptors into one.
+ type chainedInterceptor struct {
+ 	closed       chan struct{}
++	alwaysReady  chan struct{}
+ 	interceptors []Interceptor
+ 	appendCall   AppendInterceptorCall
+ }
+ 
+ // Ready wait all interceptors to be ready.
+ func (c *chainedInterceptor) Ready() <-chan struct{} {
++	if c.alwaysReady != nil {
++		return c.alwaysReady
++	}
+ 	ready := make(chan struct{})
+ 	go func() {
+ 		for _, i := range c.interceptors {
+--- a/internal/streamingnode/server/wal/adaptor/wal_adaptor.go
++++ b/internal/streamingnode/server/wal/adaptor/wal_adaptor.go
+@@ -173,6 +173,14 @@
+ 	case <-w.availableCtx.Done():
+ 		return nil, status.NewOnShutdownError("wal is on shutdown")
+ 	case <-w.interceptorBuildResult.Interceptor.Ready():
++		// An immediately ready chain may win a select with an already
++		// canceled request or a closing WAL. Honor both before admission.
++		if err := ctx.Err(); err != nil {
++			return nil, err
++		}
++		if w.availableCtx.Err() != nil {
++			return nil, status.NewOnShutdownError("wal is on shutdown")
++		}
+ 	}
+ 
+ 	// Setup the term of wal.

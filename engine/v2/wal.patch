@@ -1,0 +1,88 @@
+--- a/server/storage/objectstorage/writer_impl.go
++++ b/server/storage/objectstorage/writer_impl.go
+@@ -114,6 +114,7 @@
+ 
+ 	// writing state
+ 	fileClose      chan struct{} // Close signal
++	syncWake       chan struct{} // coalesced notification, never closed
+ 	closed         atomic.Bool
+ 	finalizeMu     sync.Mutex // Serializes Finalize and Close, including ACK drain and cleanup
+ 	finalized      atomic.Bool
+@@ -155,6 +156,7 @@
+ 		compactPolicyConfig: &cfg.Woodpecker.Logstore.SegmentCompactionPolicy,
+ 		fencePolicyConfig:   &cfg.Woodpecker.Logstore.FencePolicy,
+ 		fileClose:           make(chan struct{}, 1),
++		syncWake:            make(chan struct{}, 1),
+ 
+ 		fastSyncTriggerSize: syncPolicyConfig.MaxFlushSize.Int64(), // set sync trigger size equal to maxFlushSize(single block max size) to make pipeline flush soon
+ 		pool:                conc.NewPool[*blockUploadResult](cfg.Woodpecker.Logstore.SegmentSyncPolicy.MaxFlushThreads, conc.WithPreAlloc(true)),
+@@ -652,8 +654,19 @@
+ 	metrics.WpFileWriters.WithLabelValues(metrics.NodeID, logNs, logIdStr).Inc()
+ 	logger.Ctx(context.TODO()).Debug("writer start", zap.String("segmentFileKey", f.segmentFileKey), zap.Int("maxIntervalMs", f.maxIntervalMs), zap.String("SegmentImplInst", fmt.Sprintf("%p", f)))
+ 	for {
++		// Park the Go 1.26 timer while the buffer has no entries. The channel
++		// stays live while there is a gap (pending writers must observe failure).
++		// Writers publish the data before a nonblocking, buffered notification.
++		// Recheck on every wake, including a stale signal after a roll or Sync.
++		tick := ticker.C
++		var wake <-chan struct{}
++		if b := f.buffer.Load(); f.syncWake != nil && f.storageWritable.Load() && b != nil && b.DataSize.Load() == 0 {
++			tick, wake = nil, f.syncWake
++		}
+ 		select {
+-		case <-ticker.C:
++		case <-wake:
++			continue
++		case <-tick:
+ 			if time.Now().UnixMilli()-f.lastSyncTimestamp.Load() < int64(f.maxIntervalMs) {
+ 				continue
+ 			}
+@@ -738,6 +751,7 @@
+ 				// after many retry flush fail, mark storage not writable
+ 				firstUploadErrTask = task
+ 				f.storageWritable.Store(false)
++				f.wakeSync()
+ 				logger.Ctx(context.TODO()).Info("flush error encountered due to write block to storage failed after retries, trigger fast flush fail",
+ 					zap.String("block", task.flushFuture.Value().block.BlockKey),
+ 					zap.Int64("firstEntryID", task.flushFuture.Value().block.FirstEntryID),
+@@ -829,6 +843,8 @@
+ 	logger.Ctx(ctx).Debug("AppendAsync: successfully written to buffer", zap.String("segmentFileKey", f.segmentFileKey), zap.Int64("entryId", entryId), zap.Int64("id", id), zap.Int64("expectedNextEntryId", currentBuffer.ExpectedNextEntryId.Load()), zap.String("SegmentImplInst", fmt.Sprintf("%p", f)), zap.String("bufInst", fmt.Sprintf("%p", currentBuffer)))
+ 	f.mu.Unlock()
+ 
++	f.wakeSync()
++
+ 	// trigger sync by max buffer entries bytes size
+ 	sequentialReadyDataSize := currentBuffer.SequentialReadyDataSize.Load()
+ 	dataSize := currentBuffer.DataSize.Load()
+@@ -841,6 +857,13 @@
+ 	}
+ 
+ 	return id, nil
++}
++
++func (f *MinioFileWriter) wakeSync() {
++	select {
++	case f.syncWake <- struct{}{}:
++	default:
++	}
+ }
+ 
+ func (f *MinioFileWriter) checkWritableForWriteDataAsync(ctx context.Context, entryId int64, dataLen int) (int64, error) {
+--- a/server/storage/objectstorage/local_idle_test.go
++++ b/server/storage/objectstorage/local_idle_test.go
+@@ -16,6 +16,7 @@
+ 	synctest.Test(t, func(t *testing.T) {
+ 		w, client := newACKDrainTestWriter(t)
+ 		w.maxIntervalMs = 10
++		w.syncWake = make(chan struct{}, 1)
+ 		for block := range int64(2) {
+ 			client.EXPECT().PutObjectIfNoneMatch(mock.Anything, w.bucket, getBlockKey(w.segmentFileKey, block),
+ 				mock.Anything, mock.Anything, w.logNs, w.logIdStr).Return(nil).Once()
+@@ -69,6 +70,7 @@
+ 	synctest.Test(t, func(t *testing.T) {
+ 		w, _ := newACKDrainTestWriter(t)
+ 		w.maxIntervalMs = 10
++		w.syncWake = make(chan struct{}, 1)
+ 		go w.run()
+ 		synctest.Wait()
+ 

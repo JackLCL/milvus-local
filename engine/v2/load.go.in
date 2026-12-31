@@ -1,0 +1,38 @@
+package meta
+
+// A Local server owns a single QueryNode and a single DistributionManager.
+// Hints coalesce while a loop is busy. They neither carry state nor satisfy
+// readiness checks. A missing loop, late subscriber or dropped hint only
+// costs time until the ordinary periodic poll. No goroutines or extra timers.
+func (dm *DistributionManager) LocalDispatch() <-chan struct{} {
+	if dm == nil {
+		return nil
+	}
+	return dm.localDispatch
+}
+
+func (dm *DistributionManager) LocalDistribution() <-chan struct{} {
+	if dm == nil {
+		return nil
+	}
+	return dm.localDistribution
+}
+
+// Do not wait for the consumer. Writers may be holding the collection lock.
+func (dm *DistributionManager) WakeLocalDispatch() {
+	if dm != nil {
+		select {
+		case dm.localDispatch <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (dm *DistributionManager) WakeLocalDistribution() {
+	if dm != nil {
+		select {
+		case dm.localDistribution <- struct{}{}:
+		default:
+		}
+	}
+}

@@ -1,0 +1,48 @@
+--- a/cmd/local/main.go
++++ b/cmd/local/main.go
+@@ -11,6 +11,7 @@
+ 	"github.com/milvus-io/milvus/cmd/local/storage"
+ 	"github.com/milvus-io/milvus/cmd/milvus"
+ 	"github.com/milvus-io/milvus/internal/localhandoff"
++	"github.com/milvus-io/milvus/internal/localwal"
+ 	"github.com/milvus-io/milvus/pkg/v3/mlog"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/paramtable"
+ )
+@@ -20,6 +21,7 @@
+ 	if err != nil {
+ 		mlog.Fatal(context.TODO(), "Cannot initialize embedded object storage", mlog.Err(err))
+ 	}
++	localwal.Configure()
+ 	localhandoff.Begin()
+ 	var stopped int64
+ 	defer func() {
+--- a/pkg/util/hardware/container_linux.go
++++ b/pkg/util/hardware/container_linux.go
+@@ -144,13 +144,26 @@
+ 	return ""
+ })
+ 
+-// A bad or missing counter uses the full original Stat path and error policy.
++// containerd/cgroups v3.0.3 returns 0 for a missing v2 memory.max.
++// This is the normal state at the host cgroup root. Verify that behavior
++// once using the real Stat implementation on this host. Never cache a
++// configured limit or the result of the actual live memory.max read.
++var localMissingRootLimit = sync.OnceValue(func() bool {
++	stats, err := getCgroupV2Stats()
++	return err == nil && stats.GetMemory().GetUsageLimit() == 0
++})
++
++// Other missing, unreadable or malformed counters retain the full Stat path.
+ func readLocalCgroupLimit(path string) (uint64, bool) {
+ 	if path == "" {
+ 		return 0, false
+ 	}
+ 	data, err := os.ReadFile(path)
+ 	if err != nil {
++		if os.IsNotExist(err) && path == "/sys/fs/cgroup/memory.max" &&
++			cgroups.Mode() == cgroups.Unified && localMissingRootLimit() {
++			return 0, true
++		}
+ 		return 0, false
+ 	}
+ 	value := strings.TrimSpace(string(data))

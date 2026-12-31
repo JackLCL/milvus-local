@@ -1,0 +1,8 @@
+--- a/pkg/util/hardware/listener_test.go
++++ b/pkg/util/hardware/listener_test.go
+@@ -50,4 +50,5 @@
+ 	RegisterSystemMetricsListener(l2)
+ 	RegisterSystemMetricsListener(l2)
+ 	UnregisterSystemMetricsListener(l)
++	UnregisterSystemMetricsListener(l2)
+ }

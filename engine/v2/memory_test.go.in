@@ -1,0 +1,63 @@
+package hardware
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/containerd/cgroups/v3"
+	"github.com/stretchr/testify/require"
+)
+
+func TestLocalLiveCounter(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"memory.max", "memory.limit_in_bytes"} {
+		file := filepath.Join(root, name)
+		_, ok := readLocalCgroupLimit(file)
+		require.False(t, ok)
+		for _, value := range []string{"", "bad", "-1", "18446744073709551616"} {
+			require.NoError(t, os.WriteFile(file, []byte(value), 0600))
+			_, ok = readLocalCgroupLimit(file)
+			require.False(t, ok)
+		}
+		require.NoError(t, os.WriteFile(file, []byte("max\n"), 0600))
+		n, ok := readLocalCgroupLimit(file)
+		require.Equal(t, name == "memory.max", ok)
+		if ok {
+			require.Equal(t, ^uint64(0), n)
+		}
+		for _, v := range []struct {
+			s string
+			n uint64
+		}{{" 2048\n", 2048}, {"1024\n", 1024}, {"0", 0}, {"9223372036854771712\n", 9223372036854771712}} {
+			require.NoError(t, os.WriteFile(file, []byte(v.s), 0600))
+			n, ok = readLocalCgroupLimit(file)
+			require.True(t, ok)
+			require.Equal(t, v.n, n)
+		}
+	}
+}
+
+func TestLocalMemoryParity(t *testing.T) {
+	t.Setenv("MEM_LIMIT", "97Mi")
+	n, err := getContainerMemLimit()
+	require.NoError(t, err)
+	require.Equal(t, uint64(97<<20), n)
+	t.Setenv("MEM_LIMIT", "invalid")
+	_, err = getContainerMemLimit()
+	require.Error(t, err)
+	t.Setenv("MEM_LIMIT", "")
+	n, ok := readLocalCgroupLimit(localCgroupLimitPath())
+	if !ok {
+		t.Skip("no readable memory controller, using full Stat")
+	}
+	if cgroups.Mode() == cgroups.Unified {
+		s, err := getCgroupV2Stats()
+		require.NoError(t, err)
+		require.Equal(t, s.GetMemory().GetUsageLimit(), n)
+	} else {
+		s, err := getCgroupV1Stats()
+		require.NoError(t, err)
+		require.Equal(t, s.GetMemory().GetUsage().GetLimit(), n)
+	}
+}

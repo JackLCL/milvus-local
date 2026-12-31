@@ -1,0 +1,117 @@
+package localwal
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"go.etcd.io/etcd/raft/v3/raftpb"
+	"go.etcd.io/etcd/server/v3/wal"
+	"go.etcd.io/etcd/server/v3/wal/walpb"
+	"go.uber.org/zap"
+)
+
+func entry(index uint64) raftpb.Entry {
+	return raftpb.Entry{
+		Index: index, Term: 1, Data: bytes.Repeat([]byte{byte(index)}, 384*1024+int(index)),
+	}
+}
+
+func write(t *testing.T, w *wal.WAL, first, last uint64) {
+	t.Helper()
+	for i := first; i <= last; i++ {
+		if err := w.Save(raftpb.HardState{Term: 1, Commit: i}, []raftpb.Entry{entry(i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func read(t *testing.T, dir string, snapshot walpb.Snapshot, last uint64) *wal.WAL {
+	t.Helper()
+	w, err := wal.Open(zap.NewNop(), dir, snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta, st, entries, err := w.ReadAll()
+	if err != nil || string(meta) != "local" || st.Term != 1 || st.Commit != last || uint64(len(entries)) != last-snapshot.Index {
+		w.Close()
+		t.Fatal("replay mismatch", err, st, len(entries))
+	}
+	for i, e := range entries {
+		expected := entry(snapshot.Index + uint64(i) + 1)
+		if e.Term != expected.Term || e.Index != expected.Index || !bytes.Equal(e.Data, expected.Data) {
+			w.Close()
+			t.Fatal("entry mismatch", e.Index)
+		}
+	}
+	return w
+}
+
+func closeLog(t *testing.T, w *wal.WAL) {
+	t.Helper()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLocalWALBothDirections(t *testing.T) {
+	// This package uses no parallel tests or other embedded server.
+	stock := wal.SegmentSizeBytes
+	defer func() { wal.SegmentSizeBytes = stock }()
+	if stock != 64000000 {
+		t.Fatal("review new etcd default", stock)
+	}
+	for _, smallFirst := range []bool{true, false} {
+		dir := filepath.Join(t.TempDir(), "wal")
+		wal.SegmentSizeBytes = stock
+		if smallFirst {
+			Configure()
+		}
+		w, err := wal.Create(zap.NewNop(), dir, []byte("local"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(t, w, 1, 9)
+		closeLog(t, w)
+		files, err := filepath.Glob(filepath.Join(dir, "*.wal"))
+		if err != nil || len(files) != 1 {
+			t.Fatal("unexpected log count", files, err)
+		}
+		st, err := os.Stat(files[0])
+		if err != nil || st.Size() != wal.SegmentSizeBytes {
+			t.Fatal("preallocation", err, st)
+		}
+		// Switch policies with a partially filled segment in place.
+		if smallFirst {
+			wal.SegmentSizeBytes = stock
+		} else {
+			Configure()
+		}
+		w = read(t, dir, walpb.Snapshot{}, 9)
+		write(t, w, 10, 14)
+		snap := walpb.Snapshot{Index: 14, Term: 1, ConfState: &raftpb.ConfState{Voters: []uint64{1}}}
+		if err := w.SaveSnapshot(snap); err != nil {
+			t.Fatal(err)
+		}
+		closeLog(t, w)
+		Configure()
+		w = read(t, dir, snap, 14)
+		write(t, w, 15, 53)
+		closeLog(t, w)
+		files, err = filepath.Glob(filepath.Join(dir, "*.wal"))
+		if err != nil || len(files) < 5 {
+			t.Fatal("expected multiple rotations", len(files), err)
+		}
+		wal.SegmentSizeBytes = stock
+		w = read(t, dir, walpb.Snapshot{}, 53)
+		write(t, w, 54, 55)
+		closeLog(t, w)
+		state, err := wal.Verify(zap.NewNop(), dir, snap)
+		if err != nil || state == nil || state.Commit != 55 {
+			t.Fatal("snapshot checksum", state, err)
+		}
+		Configure()
+		closeLog(t, read(t, dir, snap, 55))
+	}
+}

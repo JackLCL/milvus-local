@@ -1,0 +1,205 @@
+--- a/internal/streamingnode/server/wal/interceptors/interceptor.go
++++ b/internal/streamingnode/server/wal/interceptors/interceptor.go
+@@ -32,6 +32,7 @@
+ 
+ // InterceptorBuildParam is the parameter to build a interceptor.
+ type InterceptorBuildParam struct {
++	LocalFirstOpen         bool            // Only set for first-term opens with no consume checkpoint.
+ 	Context                context.Context // WAL-open context for bounded startup recovery; optional in tests.
+ 	ChannelInfo            types.PChannelInfo
+ 	WAL                    *syncutil.Future[wal.WAL]    // The wal final object, can be used after interceptor is ready.
+--- a/internal/streamingnode/server/wal/adaptor/opener.go
++++ b/internal/streamingnode/server/wal/adaptor/opener.go
+@@ -221,6 +221,7 @@
+ 
+ 	param.LastConfirmedMessageID = determineLastConfirmedMessageID(param.LastTimeTickMessage.MessageID(), snapshot.TxnBuffer)
+ 	param.InitialRecoverSnapshot = snapshot
++	param.LocalFirstOpen = cpProto == nil && param.ChannelInfo.Term == 2
+ 	param.TxnManager = txn.NewTxnManager(param.ChannelInfo, snapshot.TxnBuffer.GetUncommittedMessageBuilder())
+ 	param.TxnManager.RecoverExpiredTxns(snapshot.TxnBuffer.ExpiredTxns(), param.LastTimeTickMessage.TimeTick())
+ 	param.ShardManager = shards.RecoverShardManager(&shards.ShardManagerRecoverParam{
+@@ -232,6 +233,7 @@
+ 	// Load salvage checkpoints from etcd (one per source cluster that was force-promoted from).
+ 	var salvageCheckpoints []*utility.ReplicateCheckpoint
+ 	if salvageCPProtos, err := resource.Resource().StreamingNodeCatalog().GetSalvageCheckpoint(ctx, param.ChannelInfo.Name); err != nil {
++		param.LocalFirstOpen = false
+ 		mlog.Info(ctx, "failed to load salvage checkpoints", mlog.Err(err))
+ 	} else {
+ 		for _, proto := range salvageCPProtos {
+@@ -239,6 +241,7 @@
+ 		}
+ 	}
+ 
++	param.LocalFirstOpen = param.LocalFirstOpen && len(salvageCheckpoints) == 0
+ 	if param.ReplicateManager, err = replicates.RecoverReplicateManager(
+ 		&replicates.ReplicateManagerRecoverParam{
+ 			ChannelInfo:            param.ChannelInfo,
+--- a/internal/streamingnode/server/wal/interceptors/timetick/ack/manager.go
++++ b/internal/streamingnode/server/wal/interceptors/timetick/ack/manager.go
+@@ -169,3 +169,15 @@
+ 	ta.lastConfirmedManager.AddConfirmedDetails(acknowledgedDetails, ta.lastConfirmedTimeTick)
+ 	ta.acknowledgedDetails = append(ta.acknowledgedDetails, acknowledgedDetails...)
+ }
++
++// LocalNoOutstanding requires no pending allocation, unpublished ACK or
++// transaction holding the confirmed-message fence. Never wait in the inspector.
++func (ta *AckManager) LocalNoOutstanding() bool {
++	if !ta.mu.TryLock() {
++		return false
++	}
++	defer ta.mu.Unlock()
++	return ta.notAckHeap != nil && ta.notAckHeap.Len() == 0 && len(ta.acknowledgedDetails) == 0 &&
++		ta.lastConfirmedManager != nil && ta.lastConfirmedManager.notDoneTxnMessage != nil &&
++		ta.lastConfirmedManager.notDoneTxnMessage.Len() == 0
++}
+--- a/internal/streamingnode/server/wal/interceptors/timetick/timetick_interceptor.go
++++ b/internal/streamingnode/server/wal/interceptors/timetick/timetick_interceptor.go
+@@ -37,6 +37,11 @@
+ 
+ // Do implements AppendInterceptor.
+ func (impl *timeTickAppendInterceptor) DoAppend(ctx context.Context, msg message.MutableMessage, append interceptors.Append) (msgID message.MessageID, err error) {
++	// Once a channel has any user, control or transaction operation,
++	// return to native cadence for its entire lifetime, including failed writes.
++	if msg.MessageType() != message.MessageTypeTimeTick {
++		impl.operator.localUsed.Store(true)
++	}
+ 	if msg.MessageType() != message.MessageTypeCommitTxn || msg.ReplicateHeader() != nil {
+ 		return impl.doAppend(ctx, msg, append)
+ 	}
+--- a/internal/streamingnode/server/wal/interceptors/timetick/timetick_sync_operator.go
++++ b/internal/streamingnode/server/wal/interceptors/timetick/timetick_sync_operator.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"context"
+ 	"sync/atomic"
++	"time"
+ 
+ 	"github.com/cockroachdb/errors"
+ 
+@@ -46,6 +47,8 @@
+ 		}
+ 	}
+ 	return &timeTickSyncOperator{
++		localFirstEmpty: localEmptyAtOpen(param),
++		localWarmUntil:  time.Now().Add(3 * time.Second),
+ 		logger: resource.Resource().Logger().With(
+ 			mlog.FieldComponent("timetick-sync"),
+ 			mlog.Any("pchannel", param.ChannelInfo),
+@@ -60,6 +63,10 @@
+ 
+ // timeTickSyncOperator is a time tick sync operator.
+ type timeTickSyncOperator struct {
++	localFirstEmpty       bool
++	localWarmUntil        time.Time
++	localUsed             atomic.Bool
++	localClean            atomic.Bool
+ 	logger                *mlog.Logger
+ 	interceptorBuildParam *interceptors.InterceptorBuildParam // interceptor build param.
+ 	ackManager            *ack.AckManager                     // ack manager.
+@@ -87,6 +94,7 @@
+ // Sync trigger a sync operation.
+ // Sync operation is not thread safe, so call it in a single goroutine.
+ func (impl *timeTickSyncOperator) Sync(ctx context.Context, persisted bool) {
++	impl.localClean.Store(false)
+ 	if impl.walShutdownOrFenced.Load() {
+ 		// skip append tt msg to a shutdown or fenced wal
+ 		return
+@@ -186,6 +194,9 @@
+ 	tsMsg := msg.IntoImmutableMessage(msgID)
+ 	// Add it into write ahead buffer.
+ 	impl.interceptorBuildParam.WriteAheadBuffer.Append(msgs, tsMsg)
++	// This line follows the original success path and ackDetails.Clear().
++	// No other goroutine reads the non-thread-safe ackDetails.
++	impl.localClean.Store(impl.ackDetails.Empty())
+ 	return nil
+ }
+ 
+@@ -200,3 +211,22 @@
+ 	// Add ack details to ackDetails.
+ 	impl.ackDetails.AddDetails(ackDetails)
+ }
++
++func localEmptyAtOpen(param *interceptors.InterceptorBuildParam) bool {
++	if param == nil || !param.LocalFirstOpen || param.ChannelInfo.AccessMode != types.AccessModeRW ||
++		param.InitialRecoverSnapshot == nil || param.MVCCManager == nil || param.TxnManager == nil {
++		return false
++	}
++	s := param.InitialRecoverSnapshot
++	return s.Checkpoint != nil && s.Checkpoint.ReplicateCheckpoint == nil && s.Checkpoint.ReplicateConfig == nil &&
++		s.Checkpoint.AlterWalState == nil && s.SalvageCheckpoint == nil && s.AlterWALInfo == nil &&
++		s.VChannels != nil && len(s.VChannels) == 0 && s.SegmentAssignments != nil && len(s.SegmentAssignments) == 0 &&
++		s.TxnBuffer != nil && len(s.TxnBuffer.GetUncommittedMessageBuilder()) == 0
++}
++
++// Only the periodic timer calls this predicate. Never defer manual syncs.
++func (impl *timeTickSyncOperator) LocalMayDefer() bool {
++	return impl.localFirstEmpty && !impl.localUsed.Load() && impl.localClean.Load() &&
++		time.Now().After(impl.localWarmUntil) && !impl.walShutdownOrFenced.Load() &&
++		impl.ackManager != nil && impl.ackManager.LocalNoOutstanding() && !impl.localUsed.Load()
++}
+--- a/internal/streamingnode/server/wal/interceptors/timetick/inspector/impls.go
++++ b/internal/streamingnode/server/wal/interceptors/timetick/inspector/impls.go
+@@ -68,12 +68,17 @@
+ 
+ 	interval := paramtable.Get().ProxyCfg.TimeTickInterval.GetAsDuration(time.Millisecond)
+ 	ticker := time.NewTicker(interval)
++	var localCycle int
+ 	for {
+ 		select {
+ 		case <-s.taskNotifier.Context().Done():
+ 			return
+ 		case <-ticker.C:
+-			s.operators.Range(func(name string, _ TimeTickSyncOperator) bool {
++			localCycle = (localCycle + 1) % 5
++			s.operators.Range(func(name string, op TimeTickSyncOperator) bool {
++				if localCycle != 0 && interval == 200*time.Millisecond && localMayDefer(op) {
++					return true
++				}
+ 				s.asyncSync(name, false)
+ 				return true
+ 			})
+@@ -110,3 +115,8 @@
+ 	s.taskNotifier.BlockUntilFinish()
+ 	s.wg.Wait()
+ }
++
++func localMayDefer(op TimeTickSyncOperator) bool {
++	d, ok := op.(interface{ LocalMayDefer() bool })
++	return ok && d.LocalMayDefer()
++}
+--- a/internal/localdrain/local_ingress.go
++++ b/internal/localdrain/local_ingress.go
+@@ -7,6 +7,7 @@
+ 	"net/http"
+ 	"sync"
+ 	"sync/atomic"
++	"time"
+ )
+ 
+ // One process owns one standalone roles lifecycle. The management listener
+@@ -22,6 +23,7 @@
+ type gate struct {
+ 	mu     sync.Mutex
+ 	active int
++	last   time.Time
+ 	done   chan struct{}
+ }
+ 
+@@ -39,6 +41,7 @@
+ 	g.mu.Lock()
+ 	defer g.mu.Unlock()
+ 	g.active--
++	g.last = time.Now()
+ 	if g.done != nil && g.active == 0 {
+ 		close(g.done)
+ 	}
+@@ -84,3 +87,9 @@
+ 		return ctx.Err()
+ 	}
+ }
++
++func (g *gate) StartupIdle(age time.Duration) bool {
++	g.mu.Lock()
++	defer g.mu.Unlock()
++	return g.done == nil && g.active == 0 && !g.last.IsZero() && time.Since(g.last) >= age
++}

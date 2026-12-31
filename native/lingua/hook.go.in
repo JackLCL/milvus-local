@@ -1,0 +1,37 @@
+package lingua
+
+/*
+#cgo CXXFLAGS: -std=c++17
+#cgo LDFLAGS: -ldl
+int local_map_lingua(int fd);
+*/
+import "C"
+import (
+	"os"
+	"sync"
+)
+
+var gate sync.Mutex
+var ready bool
+
+//export local_require_lingua
+func local_require_lingua(config *C.char) C.int {
+	if !required(C.GoString(config)) {
+		return 0
+	}
+	gate.Lock()
+	defer gate.Unlock()
+	if ready {
+		return 0
+	}
+	file, err := (resource{Name, digest, length}).resolve(os.Getenv("MILVUS_LOCAL_MODEL_DIR"), os.Getenv("MILVUS_LOCAL_LINGUA_URL"))
+	if err != nil {
+		return 1
+	}
+	defer file.Close()
+	if C.local_map_lingua(C.int(file.Fd())) != 0 {
+		return 2
+	}
+	ready = true
+	return 0
+}

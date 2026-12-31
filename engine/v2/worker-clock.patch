@@ -1,0 +1,76 @@
+--- a/ants.go
++++ b/ants.go
+@@ -240,7 +240,7 @@
+ }
+ 
+ // purgeStaleWorkers clears stale workers periodically, it runs in an individual goroutine, as a scavenger.
+-func (p *poolCommon) purgeStaleWorkers() {
++func (p *poolCommon) purgeStaleWorkers(purgeCtx context.Context) {
+ 	ticker := time.NewTicker(p.options.ExpiryDuration)
+ 
+ 	defer func() {
+@@ -248,7 +248,6 @@
+ 		atomic.StoreInt32(&p.purgeDone, 1)
+ 	}()
+ 
+-	purgeCtx := p.purgeCtx // copy to the local variable to avoid race from Reboot()
+ 	for {
+ 		select {
+ 		case <-purgeCtx.Done():
+@@ -281,32 +280,6 @@
+ 	}
+ }
+ 
+-const nowTimeUpdateInterval = 500 * time.Millisecond
+-
+-// ticktock is a goroutine that updates the current time in the pool regularly.
+-func (p *poolCommon) ticktock() {
+-	ticker := time.NewTicker(nowTimeUpdateInterval)
+-	defer func() {
+-		ticker.Stop()
+-		atomic.StoreInt32(&p.ticktockDone, 1)
+-	}()
+-
+-	ticktockCtx := p.ticktockCtx // copy to the local variable to avoid race from Reboot()
+-	for {
+-		select {
+-		case <-ticktockCtx.Done():
+-			return
+-		case <-ticker.C:
+-		}
+-
+-		if p.IsClosed() {
+-			break
+-		}
+-
+-		p.now.Store(time.Now())
+-	}
+-}
+-
+ func (p *poolCommon) goPurge() {
+ 	if p.options.DisablePurge {
+ 		return
+@@ -314,17 +287,19 @@
+ 
+ 	// Start a goroutine to clean up expired workers periodically.
+ 	p.purgeCtx, p.stopPurge = context.WithCancel(context.Background())
+-	go p.purgeStaleWorkers()
++	// Capture the context before launch, even if Release and Reboot follow immediately.
++	go p.purgeStaleWorkers(p.purgeCtx)
+ }
+ 
+ func (p *poolCommon) goTicktock() {
+-	p.now.Store(time.Now())
++	// Preserve ReleaseTimeout/Reboot's cancellation bookkeeping. Local does
++	// not run an independent clock publisher in every pool.
+ 	p.ticktockCtx, p.stopTicktock = context.WithCancel(context.Background())
+-	go p.ticktock()
++	atomic.StoreInt32(&p.ticktockDone, 1)
+ }
+ 
+ func (p *poolCommon) nowTime() time.Time {
+-	return p.now.Load().(time.Time)
++	return time.Now()
+ }
+ 
+ // Running returns the number of workers currently running.

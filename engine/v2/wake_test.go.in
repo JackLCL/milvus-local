@@ -1,0 +1,99 @@
+package objectstorage
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zilliztech/woodpecker/common/channel"
+	"github.com/zilliztech/woodpecker/common/werr"
+)
+
+// Simulate a real timer in a writer that starts with a non-empty buffer and
+// receives bursts around periodic and explicit buffer rolls. A coalesced wake
+// cannot substitute for the durable upload completion.
+func TestLocalCoalescedAndExplicitSync(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, client := newACKDrainTestWriter(t)
+		w.maxIntervalMs = 10
+		w.syncWake = make(chan struct{}, 1)
+		const blocks = 40
+		for block := range int64(blocks) {
+			client.EXPECT().PutObjectIfNoneMatch(mock.Anything, w.bucket, getBlockKey(w.segmentFileKey, block),
+				mock.Anything, mock.Anything, w.logNs, w.logIdStr).Return(nil).Once()
+		}
+		done := make(chan struct{})
+		for block := range int64(blocks) {
+			if block%3 == 1 {
+				time.Sleep(9 * time.Millisecond)
+			}
+			results := make([]*channel.LocalResultChannel, 8)
+			for j := int64(7); j >= 0; j-- {
+				id := 8*block + j
+				results[j] = channel.NewLocalResultChannel("burst")
+				_, err := w.WriteDataAsync(t.Context(), id, []byte("record"), results[j])
+				require.NoError(t, err)
+			}
+			if block == 0 {
+				go func() {
+					defer close(done)
+					w.run()
+				}()
+			}
+			switch {
+			case block == blocks-1:
+				require.NoError(t, w.Close(t.Context()))
+			case block%3 == 2:
+				require.NoError(t, w.Sync(t.Context()))
+			default:
+				time.Sleep(20 * time.Millisecond)
+			}
+			synctest.Wait()
+			for j, ch := range results {
+				r, ok := ch.TryReadResult()
+				require.Truef(t, ok, "missing ack in block %d", block)
+				require.NoError(t, r.Err)
+				require.Equal(t, 8*block+int64(j), r.SyncedId)
+				_, ok = ch.TryReadResult()
+				require.False(t, ok)
+			}
+			time.Sleep(30 * time.Millisecond)
+			synctest.Wait()
+		}
+		<-done
+	})
+}
+
+func TestLocalWakeOnFencedUpload(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, client := newACKDrainTestWriter(t)
+		w.maxIntervalMs = 10
+		w.syncWake = make(chan struct{}, 1)
+		client.EXPECT().PutObjectIfNoneMatch(mock.Anything, w.bucket, getBlockKey(w.segmentFileKey, 0),
+			mock.Anything, mock.Anything, w.logNs, w.logIdStr).Return(werr.ErrSegmentFenced).Once()
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			w.run()
+		}()
+		synctest.Wait()
+		time.Sleep(time.Second)
+		ch := channel.NewLocalResultChannel("failed")
+		_, err := w.WriteDataAsync(t.Context(), 0, []byte("must fail"), ch)
+		require.NoError(t, err)
+		time.Sleep(time.Second)
+		synctest.Wait()
+		r, ok := ch.TryReadResult()
+		require.True(t, ok)
+		require.True(t, werr.ErrSegmentFenced.Is(r.Err))
+		require.EqualValues(t, -1, w.lastEntryID.Load())
+		select {
+		case <-done:
+		default:
+			t.Fatal("writer stayed parked after failed upload")
+		}
+	})
+}

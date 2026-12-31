@@ -1,0 +1,100 @@
+--- go.mod
++++ go.mod
+@@ -3 +3 @@
+-go 1.26.9
++go 1.26.12
+@@ -21 +21 @@
+-	github.com/klauspost/compress v1.18.7
++	github.com/klauspost/compress v1.19.1
+@@ -25 +25 @@
+-	github.com/prometheus/client_golang v1.20.5
++	github.com/prometheus/client_golang v1.24.1
+@@ -27 +27 @@
+-	github.com/prometheus/common v0.55.0
++	github.com/prometheus/common v0.70.1
+@@ -29 +29 @@
+-	github.com/samber/lo v1.52.0
++	github.com/samber/lo v1.53.0
+@@ -33 +33 @@
+-	github.com/stretchr/testify v1.11.1
++	github.com/stretchr/testify v1.12.1
+@@ -40,2 +40,2 @@
+-	go.opentelemetry.io/otel v1.45.0
+-	go.opentelemetry.io/otel/trace v1.45.0
++	go.opentelemetry.io/otel v1.47.0
++	go.opentelemetry.io/otel/trace v1.47.0
+@@ -44 +44 @@
+-	go.uber.org/zap v1.27.0
++	go.uber.org/zap v1.28.0
+@@ -92,0 +93,3 @@
++	github.com/go-faster/errors v0.8.0 // indirect
++	github.com/go-faster/fs v0.15.0 // indirect
++	github.com/go-faster/sdk v0.39.1 // indirect
+@@ -94,0 +98 @@
++	github.com/klauspost/reedsolomon v1.14.2 // indirect
+@@ -99,0 +104,2 @@
++	go.opentelemetry.io/otel/log v1.47.0 // indirect
++	go.yaml.in/yaml/v3 v3.0.5 // indirect
+@@ -179 +185 @@
+-	github.com/golang-jwt/jwt/v5 v5.3.0 // indirect
++	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
+@@ -206 +212 @@
+-	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
++	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
+@@ -215,0 +222 @@
++	github.com/milvus-io/milvus/cmd/local/storage v0.0.0
+@@ -220 +227 @@
+-	github.com/modern-go/reflect2 v1.0.2 // indirect
++	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
+@@ -235 +242 @@
+-	github.com/prometheus/procfs v0.15.1 // indirect
++	github.com/prometheus/procfs v0.21.1 // indirect
+@@ -246 +253 @@
+-	github.com/stretchr/objx v0.5.2 // indirect
++	github.com/stretchr/objx v0.5.3 // indirect
+@@ -265 +272 @@
+-	go.etcd.io/bbolt v1.3.12 // indirect
++	go.etcd.io/bbolt v1.5.0 // indirect
+@@ -279 +286 @@
+-	go.opentelemetry.io/otel/metric v1.45.0 // indirect
++	go.opentelemetry.io/otel/metric v1.47.0 // indirect
+@@ -283 +290 @@
+-	go.uber.org/automaxprocs v1.5.3 // indirect
++	go.uber.org/automaxprocs v1.6.0 // indirect
+@@ -322,0 +330,36 @@
++
++replace github.com/milvus-io/milvus/cmd/local/storage => ../../../storage
++
++replace github.com/go-faster/fs => ../../storage/fs
++
++replace github.com/prometheus/client_golang => github.com/prometheus/client_golang v1.20.5
++
++replace github.com/prometheus/common => github.com/prometheus/common v0.55.0
++
++replace github.com/prometheus/procfs => github.com/prometheus/procfs v0.15.1
++
++replace github.com/klauspost/compress => github.com/klauspost/compress v1.18.7
++
++replace github.com/samber/lo => github.com/samber/lo v1.52.0
++
++replace github.com/stretchr/testify => github.com/stretchr/testify v1.11.1
++
++replace go.opentelemetry.io/otel => go.opentelemetry.io/otel v1.45.0
++
++replace go.opentelemetry.io/otel/trace => go.opentelemetry.io/otel/trace v1.45.0
++
++replace go.uber.org/zap => go.uber.org/zap v1.27.0
++
++replace github.com/golang-jwt/jwt/v5 => github.com/golang-jwt/jwt/v5 v5.3.0
++
++replace github.com/klauspost/cpuid/v2 => github.com/klauspost/cpuid/v2 v2.3.0
++
++replace github.com/modern-go/reflect2 => github.com/modern-go/reflect2 v1.0.2
++
++replace github.com/stretchr/objx => github.com/stretchr/objx v0.5.2
++
++replace go.etcd.io/bbolt => go.etcd.io/bbolt v1.3.12
++
++replace go.opentelemetry.io/otel/metric => go.opentelemetry.io/otel/metric v1.45.0
++
++replace go.uber.org/automaxprocs => go.uber.org/automaxprocs v1.5.3

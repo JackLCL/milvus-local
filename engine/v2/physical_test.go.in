@@ -1,0 +1,60 @@
+package hardware
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/shirou/gopsutil/v4/mem"
+	"github.com/stretchr/testify/require"
+)
+
+func TestLocalPhysicalBytes(t *testing.T) {
+	t.Setenv("HOST_PROC", "")
+	for range 10 {
+		stats, err := mem.VirtualMemory()
+		require.NoError(t, err)
+		total, ok := localPhysicalBytes()
+		if !ok {
+			t.Skip("no native procfs or sysinfo")
+		}
+		require.Equal(t, stats.Total, total)
+	}
+	t.Setenv("MEM_LIMIT", "47Mi")
+	require.Equal(t, uint64(47<<20), GetMemoryCount())
+	t.Setenv("MEM_LIMIT", "79Mi")
+	require.Equal(t, uint64(79<<20), GetMemoryCount())
+}
+
+func TestLocalRedirectedMemory(t *testing.T) {
+	proc := t.TempDir()
+	t.Setenv("HOST_PROC", proc)
+	_, ok := localPhysicalBytes()
+	require.False(t, ok)
+	// The fallback still observes a different MemTotal and a live limit.
+	t.Setenv("MEM_LIMIT", "1Gi")
+	require.NoError(t, os.WriteFile(filepath.Join(proc, "meminfo"),
+		[]byte("MemTotal: 16384 kB\nMemFree: 1024 kB\nMemAvailable: 2048 kB\n"), 0600))
+	require.Equal(t, uint64(16<<20), GetMemoryCount())
+	t.Setenv("MEM_LIMIT", "8Mi")
+	require.Equal(t, uint64(8<<20), GetMemoryCount())
+}
+func BenchmarkLocalPhysicalBytes(b *testing.B) {
+	b.Run("all", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			v, err := mem.VirtualMemory()
+			if err != nil || v.Total == 0 {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("total", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			if _, ok := localPhysicalBytes(); !ok {
+				b.Skip("no native procfs or sysinfo")
+			}
+		}
+	})
+}

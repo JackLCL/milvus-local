@@ -1,0 +1,45 @@
+package lingua
+
+// void local_cold_startup_pages(void);
+import "C"
+import (
+	"encoding/json"
+	"github.com/milvus-io/milvus/internal/localdrain"
+	"os"
+	"path/filepath"
+	"syscall"
+	"time"
+)
+
+// Fail closed on unsupported hosts, startup errors or a replaced executable.
+// No service is required to wait for memory housekeeping.
+func init() {
+	var start syscall.Stat_t
+	if syscall.Fstat(4, &start) != nil || start.Mode&syscall.S_IFMT != syscall.S_IFREG {
+		return
+	}
+	time.AfterFunc(10*time.Second, func() {
+		var current syscall.Stat_t
+		dir := os.Getenv("MILVUS_RUN_DIR")
+		if !filepath.IsAbs(dir) {
+			return
+		}
+		var state struct {
+			Ready bool
+			PID   int
+			Token string
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, "process.json"))
+		if err != nil || json.Unmarshal(raw, &state) != nil || !state.Ready || state.PID != os.Getpid() ||
+			len(state.Token) != 32 || state.Token != os.Getenv("MILVUS_LOCAL_OWNER") {
+			return
+		}
+		if syscall.Fstat(4, &current) != nil || current.Dev != start.Dev || current.Ino != start.Ino ||
+			current.Size != start.Size || current.Mtim != start.Mtim || current.Ctim != start.Ctim {
+			return
+		}
+		if localdrain.External.StartupIdle(3 * time.Second) {
+			C.local_cold_startup_pages()
+		}
+	})
+}

@@ -1,0 +1,135 @@
+// Feasibility experiment, pinned C2 linux/amd64 bundle, private loader ABI.
+// Only anonymous-free clean mappings of the bundle. Never touch user files,
+// plugins, writable PT_LOAD segments (incl. RELRO), BSS or reserve mappings.
+#include <link.h>
+#include <fcntl.h>
+#include <new>
+#include <cstdio>
+#include <cstring>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include <unistd.h>
+#ifndef MADV_PAGEOUT
+#define MADV_PAGEOUT 21
+#endif
+namespace {
+using U = unsigned long;
+struct Range { U lo, hi; };
+struct Region { Range range; bool code; U off; };
+struct Entry {U offset,size;char name[240];};
+struct Footer {char magic[8];unsigned count,stride;};
+struct State { Region regions[512]; unsigned used;
+    bool started; struct stat st; Footer tail; Entry entries[512]; };
+static U up(U x){return (x+4095UL)&~4095UL;}
+static U down(U x){return x&~4095UL;}
+static void visit(State *state, const struct stat &st, FILE *file) {
+    char line[4096],perm[8];
+    U lo=0,hi=0,ino,off,ma,mi,n=0;
+    bool good=false,code=false;
+    int seen=0;
+    while(fgets(line,sizeof line,file)) {
+        if(!strchr(line,'\n')) return;
+        U a,b;
+        if(sscanf(line,"%lx-%lx %7s %lx %lx:%lx %lu",&a,&b,perm,&off,&ma,&mi,&ino)==7) {
+            lo=a;hi=b;seen=0;code=!strcmp(perm,"r-xp");
+            good=(code||!strcmp(perm,"r--p")) && lo<hi && ino==st.st_ino &&
+                  major(st.st_dev)==ma && minor(st.st_dev)==mi && off<U(st.st_size);
+        } else if (good) {
+            if(sscanf(line,"Anonymous: %lu",&n)==1) { seen|=1;good=!n; }
+            if(sscanf(line,"Private_Dirty: %lu",&n)==1) { seen|=2;good=!n; }
+            if(sscanf(line,"Shared_Dirty: %lu",&n)==1) { seen|=4;good=!n; }
+            if(sscanf(line,"Swap: %lu",&n)==1) { seen|=8;good=!n; }
+            if(sscanf(line,"Rss: %lu",&n)==1) { seen|=16;good=n!=0; }
+            if(!strncmp(line,"VmFlags:",8) && seen==31 && state->used<512) {
+                if(!strstr(line," lo ") && !strstr(line," io ") && !strstr(line," ht "))
+                  state->regions[state->used++]={{lo,hi},code,off};
+                good=false;
+            }
+        }
+    }
+}
+static int on_image(dl_phdr_info* d,size_t,void* user) {
+    auto state=static_cast<State*>(user);
+    // Read the map and check for tracing under the loader lock.
+    if(!state->started) {
+        FILE *status=fopen("/proc/self/status","re");
+        if(!status)return 1;
+        char row[1024];int tracer=-1;
+        while(fgets(row,sizeof row,status)) if(sscanf(row,"TracerPid: %d",&tracer)==1)break;
+        fclose(status);if(tracer!=0)return 1;
+        FILE *f=fopen("/proc/self/smaps","re");if(!f)return 1;
+        visit(state,state->st,f);fclose(f);state->started=true;
+    }
+    // Limit consideration to the statically packaged runtime.
+    const char *name=d->dlpi_name;
+    if(name && *name && strncmp(name,"/@milvus/",9))return 0;
+    if(!name || !*name)name="/@milvus/bin/milvus";
+    const Entry* part=nullptr;
+    for(unsigned n=0;n<state->tail.count;n++) {
+        const auto &e=state->entries[n];
+        if(!e.name[239] && !strcmp(e.name,name)){part=&e;break;}
+    }
+    if(!part || !part->size || part->offset>U(state->st.st_size) ||
+       part->size>U(state->st.st_size)-part->offset)return 0;
+    U rela=0,relasz=0;
+    for(int i=0;i<d->dlpi_phnum;i++) {
+        const auto &p=d->dlpi_phdr[i];
+        if(p.p_type!=PT_DYNAMIC)continue;
+        auto dyn=reinterpret_cast<const ElfW(Dyn)*>(d->dlpi_addr+p.p_vaddr);
+        for(U j=0;j<p.p_filesz/sizeof(*dyn)&&dyn[j].d_tag!=DT_NULL;j++) {
+            U val=dyn[j].d_un.d_val;
+            switch(dyn[j].d_tag) {
+              case DT_TEXTREL:return 0;
+              case DT_FLAGS: if(val&DF_TEXTREL)return 0;break;
+              case DT_RELA:rela=val;break;
+              case DT_RELASZ:relasz=val;break;
+            }
+        }
+    }
+    // Only intact RO (or RX) file pages. The language model PT_LOAD has
+    // unequal file and memory sizes. All symbol ranges are intersected
+    // with the actual mapped pages before asking the kernel for reclaim.
+    const Range cold[]={{rela,rela+relasz}};
+    for(int i=0;i<d->dlpi_phnum;i++) {
+        const auto &p=d->dlpi_phdr[i];
+        if(p.p_type!=PT_LOAD || (p.p_flags!=PF_R && p.p_flags!=(PF_R|PF_X)) ||
+           p.p_filesz!=p.p_memsz)continue;
+        U start=d->dlpi_addr+p.p_vaddr;
+        for(unsigned j=0;j<state->used;j++) {
+            const auto& r=state->regions[j];
+            if(r.code!=bool(p.p_flags&PF_X))continue;
+            U a=up(start),b=down(start+p.p_filesz);
+            if(a<r.range.lo)a=r.range.lo;
+            if(b>r.range.hi)b=r.range.hi;
+            if(a>=b)continue;
+            if(p.p_offset>part->size || p.p_filesz>part->size-p.p_offset ||
+               r.off+(a-r.range.lo) != part->offset+p.p_offset+(a-start)) continue;
+            if(!r.code && !strncmp(name,"/@milvus/lib/",13))for(const auto& t:cold){
+                if(!t.lo||t.lo>=t.hi || t.hi-t.lo>64UL*1024*1024)continue;
+                U x=up(t.lo),y=down(t.hi); if(x<a)x=a;if(y>b)y=b;
+                if(x<y)madvise((void*)x,y-x,MADV_PAGEOUT);
+            }
+            madvise((void*)a,b-a,MADV_DONTNEED);
+        }
+    }
+    return 0;
+}
+}
+extern "C" void local_cold_startup_pages(void) {
+    struct stat st;
+    if(getpagesize()!=4096 || fstat(4,&st) || !S_ISREG(st.st_mode))return;
+    if((fcntl(4,F_GETFL)&O_ACCMODE)!=O_RDONLY || st.st_size<16)return;
+    Footer tail{};
+    if(pread(4,&tail,sizeof tail,st.st_size-16)!=16 ||
+       memcmp(tail.magic,"MLVSELF1",8) || !tail.count || tail.count>512 ||
+       tail.stride!=sizeof(Entry))return;
+    const int bytes=tail.count*tail.stride;
+    if(st.st_size<bytes+16)return;
+    auto s=new(std::nothrow) State{};
+    if(!s)return;
+    s->st=st;s->tail=tail;
+    if(pread(4,s->entries,bytes,st.st_size-16-bytes)==bytes)
+        dl_iterate_phdr(on_image,s);
+    delete s;
+}

@@ -1,0 +1,60 @@
+--- a/cmd/roles/roles.go
++++ b/cmd/roles/roles.go
+@@ -42,6 +42,7 @@
+ 	"github.com/milvus-io/milvus/internal/http"
+ 	"github.com/milvus-io/milvus/internal/http/healthz"
+ 	"github.com/milvus-io/milvus/internal/storagev2"
++	"github.com/milvus-io/milvus/internal/streamingcoord/client/assignment"
+ 	"github.com/milvus-io/milvus/internal/util/adminauth"
+ 	"github.com/milvus-io/milvus/internal/util/dependency"
+ 	kvfactory "github.com/milvus-io/milvus/internal/util/dependency/kv"
+@@ -719,6 +720,10 @@
+ 
+ 	<-mr.closed
+ 
++	// This Local process owns both ends of assignment discovery. The
++	// coordinator is about to close and cannot be replaced in this process.
++	assignment.BeginLocalDrain()
++
+ 	mixCoord := componentMap[typeutil.MixCoordRole]
+ 	streamingNode := componentMap[typeutil.StreamingNodeRole]
+ 	queryNode := componentMap[typeutil.QueryNodeRole]
+--- a/internal/streamingcoord/client/assignment/assignment_impl.go
++++ b/internal/streamingcoord/client/assignment/assignment_impl.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"context"
+ 	"sync"
++	"sync/atomic"
+ 	"time"
+ 
+ 	"github.com/cockroachdb/errors"
+@@ -279,10 +280,28 @@
+ 	}
+ }
+ 
++// The Local binary runs one roles lifecycle. Normal discovery, initial
++// connection attempts, and transient stream loss keep their original timing.
++var localDraining atomic.Bool
++
++// BeginLocalDrain is called after the roles shutdown signal, before MixCoord
++// closes. Keep retrying, but avoid spinning when a new stream is accepted and
++// immediately rejected by an already-closed balancer.
++func BeginLocalDrain() { localDraining.Store(true) }
++
+ func (c *AssignmentServiceImpl) waitUntilUnavailable(adc *assignmentDiscoverClient) error {
+ 	select {
+ 	case <-adc.Available():
+ 		c.logger.Warn(c.ctx, "assignment discover client is unavailable, try to resuming...")
++		if localDraining.Load() {
++			// Same bound as a failed stream creation. A client close always
++			// interrupts this wait; no RPC, WAL or data lifetime is shortened.
++			select {
++			case <-time.After(50 * time.Millisecond):
++			case <-c.ctx.Done():
++			}
++			return c.ctx.Err()
++		}
+ 		return nil
+ 	case <-c.ctx.Done():
+ 		return c.ctx.Err()

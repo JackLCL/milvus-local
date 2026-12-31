@@ -1,0 +1,51 @@
+--- a/internal/distributed/mixcoord/client/client.go
++++ b/internal/distributed/mixcoord/client/client.go
+@@ -1817,7 +1817,9 @@
+ 		req.GetBase(),
+ 		commonpbutil.FillMsgBaseFromClient(paramtable.GetNodeID(), commonpbutil.WithTargetID(c.grpcClient.GetNodeID())),
+ 	)
+-	return wrapGrpcCall(ctx, c, func(client MixCoordClient) (*querypb.GetShardLeadersResponse, error) {
++	waitCtx, release := retry.WatchLocalTarget(ctx, req.GetCollectionID())
++	defer release()
++	return wrapGrpcCall(waitCtx, c, func(client MixCoordClient) (*querypb.GetShardLeadersResponse, error) {
+ 		return client.GetShardLeaders(ctx, req)
+ 	})
+ }
+--- a/internal/querycoordv2/observers/target_observer.go
++++ b/internal/querycoordv2/observers/target_observer.go
+@@ -39,6 +39,7 @@
+ 	"github.com/milvus-io/milvus/pkg/v3/util/lock"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/merr"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/paramtable"
++	"github.com/milvus-io/milvus/pkg/v3/util/retry"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/tsoutil"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/typeutil"
+ )
+@@ -746,6 +747,7 @@
+ func (ob *TargetObserver) updateCurrentTarget(ctx context.Context, collectionID int64) {
+ 	mlog.RatedInfo(ctx, rate.Limit(10), "observer trigger update current target", mlog.FieldCollectionID(collectionID))
+ 	if ob.targetMgr.UpdateCollectionCurrentTarget(ctx, collectionID) {
++		retry.LocalTargetUpdated(collectionID)
+ 		ob.mut.Lock()
+ 		defer ob.mut.Unlock()
+ 		notifiers := ob.readyNotifiers[collectionID]
+--- a/pkg/util/retry/retry.go
++++ b/pkg/util/retry/retry.go
+@@ -229,7 +229,17 @@
+ 				break
+ 			}
+ 
++			// A single in-process notification may shorten a recovery wait.
++			// All eligibility, deadline and attempt checks above still apply.
++			var targetReady <-chan struct{}
++			if errors.Is(err, merr.ErrCollectionOnRecovering) {
++				targetReady, _ = ctx.Value(localTargetKey{}).(<-chan struct{})
++			}
+ 			select {
++			case <-targetReady:
++				if ctx.Err() != nil {
++					return lastErr
++				}
+ 			case <-time.After(c.sleep):
+ 			case <-ctx.Done():
+ 				mlog.Warn(context.TODO(), "retry func failed, ctx done",

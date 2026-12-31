@@ -1,0 +1,42 @@
+--- a/internal/distributed/proxy/httpserver/handler_v2.go
++++ b/internal/distributed/proxy/httpserver/handler_v2.go
+@@ -443,6 +443,8 @@
+ 		var bindErr error
+ 		if dataReq, ok := req.(*CollectionDataReq); ok {
+ 			bindErr = bindCollectionDataMetadata(gCtx, dataReq)
++		} else if search, ok := req.(*SearchReqV2); ok {
++			bindErr = localBindSearch(gCtx, search)
+ 		} else {
+ 			bindErr = gCtx.ShouldBindBodyWith(req, binding.JSON)
+ 		}
+@@ -546,7 +548,7 @@
+ // data array as []map[string]interface{}. Insert and upsert parse that array
+ // with the collection schema after fetching it from the proxy.
+ func bindCollectionDataMetadata(c *gin.Context, req *CollectionDataReq) error {
+-	body, err := io.ReadAll(c.Request.Body)
++	body, err := localRequestBody(c.Request)
+ 	if err != nil {
+ 		return err
+ 	}
+--- a/internal/distributed/proxy/httpserver/utils.go
++++ b/internal/distributed/proxy/httpserver/utils.go
+@@ -1126,7 +1126,7 @@
+ 					if dataString == "" {
+ 						return reallyDataArray, validDataMap, merr.WrapErrParameterInvalid(schemapb.DataType_name[int32(fieldType)], "", "missing vector field: "+fieldName)
+ 					}
+-					var vectorArray []float32
++					vectorArray := localFloatHint(dataString)
+ 					err := json.UnmarshalFromString(dataString, &vectorArray)
+ 					if err != nil {
+ 						return reallyDataArray, validDataMap, merr.WrapErrParameterInvalid(schemapb.DataType_name[int32(fieldType)], dataString, err.Error())
+@@ -3759,8 +3759,8 @@
+ 		return nil, err
+ 	}
+ 
+-	var fp32Values [][]float32
+-	err := json.Unmarshal([]byte(vectorStr), &fp32Values)
++	fp32Values := localQueryHint(vectorStr)
++	err := json.UnmarshalFromString(vectorStr, &fp32Values)
+ 	if err != nil {
+ 		return nil, merr.WrapErrParameterInvalid(schemapb.DataType_name[int32(dataType)], vectorStr, err.Error())
+ 	}

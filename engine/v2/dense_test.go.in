@@ -1,0 +1,213 @@
+package storage
+
+import (
+	"encoding/binary"
+	"errors"
+	"math"
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/apache/arrow/go/v17/arrow"
+	"github.com/apache/arrow/go/v17/arrow/array"
+	"github.com/apache/arrow/go/v17/arrow/memory"
+
+	"github.com/milvus-io/milvus-proto/go-api/v3/commonpb"
+	"github.com/milvus-io/milvus-proto/go-api/v3/schemapb"
+)
+
+func localDenseSchema(dim int) *schemapb.CollectionSchema {
+	return &schemapb.CollectionSchema{Fields: []*schemapb.FieldSchema{
+		{FieldID: 100, Name: "id", DataType: schemapb.DataType_Int64, IsPrimaryKey: true},
+		{FieldID: 101, Name: "vec", DataType: schemapb.DataType_FloatVector,
+			TypeParams: []*commonpb.KeyValuePair{{Key: "dim", Value: strconv.Itoa(dim)}}},
+	}}
+}
+
+func localDenseChunk(dim, rows, offset int) *InsertData {
+	ids := make([]int64, rows)
+	values := make([]float32, rows*dim)
+	for i := range ids {
+		ids[i] = int64(offset + rows - 1 - i)
+		for j := range dim {
+			values[i*dim+j] = float32(int(ids[i])*dim + j)
+		}
+	}
+	return &InsertData{Data: map[FieldID]FieldData{
+		100: &Int64FieldData{Data: ids},
+		101: &FloatVectorFieldData{Dim: dim, Data: values},
+	}}
+}
+
+func TestLocalDenseChunkGuard(t *testing.T) {
+	s := localDenseSchema(4)
+	ar, err := ConvertToArrowSchema(s, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
+	defer mem.AssertSize(t, 0)
+	b := array.NewRecordBuilder(mem, ar)
+	defer b.Release()
+	good := localDenseChunk(4, 41, 0)
+	for _, bad := range []*InsertData{nil, {}, localDenseChunk(4, 0, 0), localDenseChunk(3, 41, 0),
+		{Data: map[FieldID]FieldData{101: &FloatVectorFieldData{Dim: 4, Data: make([]float32, 9)}}},
+		{Data: map[FieldID]FieldData{101: &FloatVectorFieldData{Dim: 4, Nullable: true, Data: make([]float32, 12)}}},
+	} {
+		ReserveLocalDenseChunks(b, []*InsertData{good, bad}, s)
+		if b.Field(1).Cap() != 0 {
+			t.Fatal("reserved incomplete data")
+		}
+	}
+	both := []*InsertData{good, good}
+	if localDenseRows(both, 101, 4, 327) != 0 || localDenseRows(both, 101, 4, 328) != 82 {
+		t.Fatal("budget")
+	}
+	s.Fields[1].Nullable = true
+	ReserveLocalDenseChunks(b, both, s)
+	s.Fields[1].Nullable = false
+	if b.Field(1).Cap() != 0 {
+		t.Fatal("reserved nullable data")
+	}
+	if err := BuildRecord(b, good, s); err != nil {
+		t.Fatal(err)
+	}
+	ReserveLocalDenseChunks(b, both, s)
+	if b.Field(1).Len() != 41 || b.Field(1).Cap() != 41 {
+		t.Fatal("changed an active builder")
+	}
+}
+
+type localDenseSink struct {
+	batches []int
+	next    int
+	fail    error
+}
+
+func (w *localDenseSink) Write(r Record) error {
+	if w.fail != nil {
+		return w.fail
+	}
+	ids := r.Column(100).(*array.Int64)
+	values := r.Column(101).(*array.FixedSizeBinary)
+	w.batches = append(w.batches, r.Len())
+	if ids.NullN() != 0 || values.NullN() != 0 || ids.Len() != r.Len() || values.Len() != r.Len() {
+		return errors.New("shape")
+	}
+	for i := range r.Len() {
+		if ids.Value(i) != int64(w.next) {
+			return errors.New("order")
+		}
+		for j := range 4 {
+			if binary.LittleEndian.Uint32(values.Value(i)[j*4:]) != math.Float32bits(float32(4*w.next+j)) {
+				return errors.New("bytes")
+			}
+		}
+		w.next++
+	}
+	return nil
+}
+func (*localDenseSink) Close() error                   { return nil }
+func (*localDenseSink) GetWrittenUncompressed() uint64 { return 0 }
+
+func TestLocalDenseFlushAndSort(t *testing.T) {
+	s := localDenseSchema(4)
+	ar, err := ConvertToArrowSchema(s, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := memory.NewCheckedAllocator(memory.DefaultAllocator)
+	defer mem.AssertSize(t, 0)
+	b := array.NewRecordBuilder(mem, ar)
+	defer b.Release()
+	chunks := []*InsertData{localDenseChunk(4, 57, 70), localDenseChunk(4, 39, 31), localDenseChunk(4, 31, 0)}
+	ReserveLocalDenseChunks(b, chunks, s)
+	if b.Field(1).Cap() != 127 || b.Field(1).Len() != 0 {
+		t.Fatal("capacity hint")
+	}
+	for _, c := range chunks {
+		if err := BuildRecord(b, c, s); err != nil {
+			t.Fatal(err)
+		}
+		clear(c.Data[101].(*FloatVectorFieldData).Data)
+	}
+	rec := NewSimpleArrowRecord(b.NewRecord(), map[FieldID]int{100: 0, 101: 1})
+	defer rec.Release()
+	rb := NewRecordBuilder(s)
+	defer rb.Release()
+	src := [][]arrow.Array{{rec.Column(100)}, {rec.Column(101)}}
+	if localSortWidth(rb, src) != 24 {
+		t.Fatal("width mismatch")
+	}
+	src[1][0] = nil
+	if localSortWidth(rb, src) != 0 {
+		t.Fatal("missing source")
+	}
+	rb.localReserveBatch(24, 0, 100)
+	rb.localReserveBatch(0, 42, 100)
+	rb.localReserveBatch(24, math.MaxUint64, localDenseBudget)
+	if rb.GetMemorySize() != 0 {
+		t.Fatal("unsafe capacity hint")
+	}
+	rb.localReserveBatch(24, 24*40+1, 100)
+	if rb.builders[1].Cap() != 41 || rb.nRows != 0 || rb.size != 0 {
+		t.Fatal("batch rounding")
+	}
+	for _, test := range []struct {
+		bytes uint64
+		want  []int
+	}{
+		{24*40 + 1, []int{41, 41, 41, 4}},
+		{24 * 64, []int{64, 63}},
+		{math.MaxUint64, []int{127}},
+		{0, slices.Repeat([]int{1}, 127)},
+	} {
+		sink := &localDenseSink{}
+		n, _, err := Sort(test.bytes, s, []RecordReader{&oneShotRecordReader{rec: rec}}, sink, func(Record, int, int) bool { return true }, []int64{100})
+		if err != nil || n != 127 || sink.next != n || !slices.Equal(sink.batches, test.want) {
+			t.Fatalf("batch %d: n=%d, batches=%v, err=%v", test.bytes, n, sink.batches, err)
+		}
+	}
+	failure := errors.New("sink failed")
+	_, _, err = Sort(24*40, s, []RecordReader{&oneShotRecordReader{rec: rec}}, &localDenseSink{fail: failure}, func(Record, int, int) bool { return true }, []int64{100})
+	if !errors.Is(err, failure) {
+		t.Fatal("write error lost")
+	}
+}
+
+func BenchmarkLocalDenseChunks(b *testing.B) {
+	const dim = 384
+	s := localDenseSchema(dim)
+	ar, err := ConvertToArrowSchema(s, true)
+	if err != nil {
+		b.Fatal(err)
+	}
+	chunks := make([]*InsertData, 8)
+	for i := range chunks {
+		chunks[i] = localDenseChunk(dim, 1000, i*1000)
+	}
+	for _, mode := range []string{"sequential", "presized"} {
+		b.Run(mode, func(b *testing.B) {
+			builder := array.NewRecordBuilder(memory.DefaultAllocator, ar)
+			defer builder.Release()
+			b.SetBytes(dim * 4 * 8000)
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				if mode == "presized" {
+					ReserveLocalDenseChunks(builder, chunks, s)
+				}
+				for _, chunk := range chunks {
+					if err := BuildRecord(builder, chunk, s); err != nil {
+						b.Fatal(err)
+					}
+				}
+				rec := builder.NewRecord()
+				if rec.NumRows() != 8000 {
+					b.Fatal("shape")
+				}
+				rec.Release()
+			}
+		})
+	}
+}

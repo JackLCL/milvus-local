@@ -1,0 +1,910 @@
+{
+  "image": "milvusdb/milvus@sha256:39abb1ad0b8672e97c2ed9befad7cae08bbc02e78c5e78bbd20f2d192dbad470",
+  "config": "sha256:ac984671b9c46e84b401971706fea9dd5b14876faffe5606fb7d1bc6a472cb98",
+  "split_sha256": "566d16243a96a08191e4764ead9b9e17fd658818479f9859009628aef1e4260b",
+  "model_sha256": "528281446dd2eda498bde3448b7c0a6badf05551e1b8cdb23625d40733c76ef3",
+  "members": [
+    {
+      "kind": "loader",
+      "sha256": "aff26b9dee914daaa5f80310dff28cbc6ed314e4798626af2d345022c111cb0c"
+    },
+    {
+      "kind": "split",
+      "source": "milvus/lib/libmilvus_core.so",
+      "bytes": 208172512,
+      "input_sha256": "185eb9dfe26ad194b998400b0e4dd24112b0f40c321c6805c19c070115f5048d",
+      "prepared_sha256": "12d207f1c5e15411e563ccacfb8250de668d6321e799c851a87f366f8d7defac",
+      "sha256": "e5e9d14c7bc2314d7dafca3b1a265e5115e99f05d5e686425511573cf9925211"
+    },
+    {
+      "kind": "engine"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaddress_sorting.so.44.0.0",
+      "bytes": 21064,
+      "input_sha256": "51ae1a86eba9dfa76a2a90aa4b579a454f88cc30e97ce5d4b4a4587877d24dce",
+      "prepared_sha256": "33bde766f7050fd29ec4c9075884fdbc0529e62ff87ee66992a9213f518e60a4",
+      "sha256": "33bde766f7050fd29ec4c9075884fdbc0529e62ff87ee66992a9213f518e60a4"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libatomic.so.1",
+      "bytes": 30960,
+      "input_sha256": "5e81ca63d2ffa0f964899513c281e65ba1c65283c1a4dc72f768c5e73ebb4c86",
+      "prepared_sha256": "5e81ca63d2ffa0f964899513c281e65ba1c65283c1a4dc72f768c5e73ebb4c86",
+      "sha256": "5e81ca63d2ffa0f964899513c281e65ba1c65283c1a4dc72f768c5e73ebb4c86"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-auth.so.1.0.2",
+      "bytes": 321320,
+      "input_sha256": "cdeb5cffd003f99a4827873c1e2bdd242f99fdfcdb2b0175a64ad75d267a6352",
+      "prepared_sha256": "950986bbc47fa130180c3805ef470fd8cc85f6d94b010701a11a247a110502a4",
+      "sha256": "c182d17d6f25bd6bcc8b7445a2205069e1959ca0fdc333e903f260319bb2b057"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-cal.so.1.0.0",
+      "bytes": 125088,
+      "input_sha256": "81cf9178988373400e1eb2e920399aedea4a249d0ba226330c8e1477f64b8f41",
+      "prepared_sha256": "e8e8b93d73e8bbadbc52e81c77e0eda61afd9cb2b37581f7dd29d631ace35a9d",
+      "sha256": "16e7a28c160894d5db0fa57d24c6c9b954839fa2f36219f174a072736dfe2de7"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-common.so.1.0.5",
+      "bytes": 441888,
+      "input_sha256": "44795bdb0299454e3c7f8e2cfcb348874cbeee3314ccb8289deba7902c3986b7",
+      "prepared_sha256": "d76e9528e0661dbb48a26ac27797bb563bcb9409cf242f10b7a59fb916418590",
+      "sha256": "fa915f27c58be0fac12a7447d8a2d49d98c0ec5e8938c415523142ae58ae9f54"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-compression.so.1.0.0",
+      "bytes": 17136,
+      "input_sha256": "25588c88d947e58f43ba3f05cfd0db7c9363fea07ae66c64dbc588fe003042dd",
+      "prepared_sha256": "d1a88523ca1c7730b0921be4bd9642874e0a6fa6e7f3ab8a1181892f5c5c024f",
+      "sha256": "d1a88523ca1c7730b0921be4bd9642874e0a6fa6e7f3ab8a1181892f5c5c024f"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-event-stream.so.1.0.0",
+      "bytes": 121128,
+      "input_sha256": "88b89861ed4b88a75f5ec29980dcf3d94de552cee5f0f99f96bd60db0bea9a62",
+      "prepared_sha256": "0ce93d491f9889da7b7165fac39970923bc593ffb4e369f13fad167b32daee5d",
+      "sha256": "786943625301c4afb64becf09c0c502d8f941f2459d3644280f54af538ca7185"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-http.so.1.1.1",
+      "bytes": 497536,
+      "input_sha256": "115db360467f625b7df1a64882bd95d7e4242ed74f0acb77bea192150478eb8d",
+      "prepared_sha256": "9b3b4e43c766e2042a561acc1becb9a2c41dc93ed94773a1d8cacea6089775aa",
+      "sha256": "fbf9e82f3d1309dc1820d998ad735850095f0dbfa8a7cdb69757258cbb33cfa1"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-io.so.1.1.1",
+      "bytes": 430344,
+      "input_sha256": "709be39bef866bb614a3a96cccd448290318c1de1ba80cae6e3aac63b10f0cbe",
+      "prepared_sha256": "40870f84943c98caf27eaa1811de0b108a0d8cd09a728b95b3dae7ab8a5e3eec",
+      "sha256": "7e109e67bc0fd056a3131607ea239773909246e461574ee9fce6890b629ec6c0"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-mqtt.so.1.1.2",
+      "bytes": 477568,
+      "input_sha256": "c26b8db7ea2ae0c97682cdfc10988aa1246fa7b0715ee9b82d4e5ba36522bd04",
+      "prepared_sha256": "f3d8f9d0e70065b02f95dcb88c2d8835628b98b44690d9850be88102003f7c27",
+      "sha256": "8c5c8b82aecd1bf6290801c61efbf23271e786545be0d462a5417da50776768c"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-s3.so.1.5.1",
+      "bytes": 399000,
+      "input_sha256": "6f5a4317e21f03c5114815fa5947063084ecd89fb7c890ce85a831cef2a529d2",
+      "prepared_sha256": "9118ee1281622cd5770fc39905021e105ce126a1f655473bf2623666339fc014",
+      "sha256": "90d919c0231d64adcb7d2d2e61f7a9ec9285054e416d6dc63431953bb4ea7140"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-c-sdkutils.so.1.0.1",
+      "bytes": 153904,
+      "input_sha256": "ce957751a3b7c66bdcf9da96d2d84af626c5a31570385496a0843b76c782afa5",
+      "prepared_sha256": "d1f89077e05804cac7098b186cdd09168b1870a12deaf9efb947b8cf16a749a0",
+      "sha256": "66407c8e474d39d7048ab905e383ea47f9730f8f0e94af4288f5c703878d483d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-checksums.so.1.0.1",
+      "bytes": 143752,
+      "input_sha256": "afc7ad5d7c6f1e3426166265d49ea67e7045b03c81ea04db45bdd482f7ab16d9",
+      "prepared_sha256": "9bfcd5b24b8dbfc43b81e236db53aa3943f8b3245e0bb42b6d3a57f504e2df20",
+      "sha256": "310c98e957386c48d3cef080c0d234891d8210a90a773213d02f0dc2445d66b2"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-access-management.so",
+      "bytes": 324816,
+      "input_sha256": "c45c289692855e762f6c9e41f8cbc1cd3f46069b7e0bf7e1a820cc8802ed4aea",
+      "prepared_sha256": "f9d9ce9e113de40e4042c438c9bf8ee37f1d9ae9e1c5f28bce454ac98c1afc43",
+      "sha256": "f9d9ce9e113de40e4042c438c9bf8ee37f1d9ae9e1c5f28bce454ac98c1afc43"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-cognito-identity.so",
+      "bytes": 427656,
+      "input_sha256": "e03ec13b4e6c8e53d91298893bd6ab3853d823d0aa22f3931e7ec86b4ad106d9",
+      "prepared_sha256": "4526c498e450ccff7e69f43007eec692c18230605b28ebbe5c9ad122dba52bdf",
+      "sha256": "4526c498e450ccff7e69f43007eec692c18230605b28ebbe5c9ad122dba52bdf"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-config.so",
+      "bytes": 1620080,
+      "input_sha256": "7008432654c35f630be8623774ef3bb1fade725fd6904f9f753bc245324019e7",
+      "prepared_sha256": "2a93ffcbbf9f8c9eae0b0c90dad73f8e6ef555f6bfc053eff4dddda1de6ca554",
+      "sha256": "2a93ffcbbf9f8c9eae0b0c90dad73f8e6ef555f6bfc053eff4dddda1de6ca554"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-core.so",
+      "bytes": 4313072,
+      "input_sha256": "efa23605efa212663b25f596f5cea926b8c8513f33dc4b301acb3d0c6d7bbdb9",
+      "prepared_sha256": "83884b98f64510a4248ddc43bdd72aecb7ef5e0beece918efa9bdd56d0698704",
+      "sha256": "1ecddcd4629059f9155a2fc70786277b3977b6cc516e6a29e16118003c0b53c6"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-iam.so",
+      "bytes": 1914664,
+      "input_sha256": "8a9247535c45b0d59405b1615db1374f4685503402d013621a6b31ceb9c53e80",
+      "prepared_sha256": "3707aee422391d46c1594428724d77a11499c1d06dc22c23e287f9ce1d44313d",
+      "sha256": "3707aee422391d46c1594428724d77a11499c1d06dc22c23e287f9ce1d44313d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-identity-management.so",
+      "bytes": 200328,
+      "input_sha256": "5e389c264caf93ac3e3adfaf98de487ab1a53a130a808c553581c95db63d6dba",
+      "prepared_sha256": "9e848e5db3be2068ad1226b77b85e6a58f385558f1364daea86c3af0c549b566",
+      "sha256": "9e848e5db3be2068ad1226b77b85e6a58f385558f1364daea86c3af0c549b566"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-kms.so",
+      "bytes": 737104,
+      "input_sha256": "b6271a26dea61af7f520041832f53cfeb0707a708aed019f9c12c976a133d7fd",
+      "prepared_sha256": "0c25b41b1d713eaf3eb5dd97b32bc93aae4ec5a6314aa390379c09f2b22c22b7",
+      "sha256": "0c25b41b1d713eaf3eb5dd97b32bc93aae4ec5a6314aa390379c09f2b22c22b7"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-monitoring.so",
+      "bytes": 1323032,
+      "input_sha256": "a24c3791e38acfb520b48371763d0e2981e20ebb5d955c4925d39c003ffd7e6b",
+      "prepared_sha256": "5a728ecbdf2c83e2c02c5f343a559bd2405dcb7ed015d21fee0a178afb06b4e0",
+      "sha256": "5a728ecbdf2c83e2c02c5f343a559bd2405dcb7ed015d21fee0a178afb06b4e0"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-queues.so",
+      "bytes": 264544,
+      "input_sha256": "7f5f675ee124bdeab817e026cff6c156116d903e6c5b10cc7bd87db2b5a29374",
+      "prepared_sha256": "d895d215299aab4e6b14093b8aa016b9b18194fca144e0855bf903e747953600",
+      "sha256": "d895d215299aab4e6b14093b8aa016b9b18194fca144e0855bf903e747953600"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-s3-crt.so",
+      "bytes": 2719160,
+      "input_sha256": "4072a5e7814507855d36aa495ac9ca7dc91e5b35ff8e8546fed63f708199446b",
+      "prepared_sha256": "9cd84e3a9224c7c14f98b37cb614e58270c74cb154353273d52af6ae7153857d",
+      "sha256": "f9aa91c45a8fc0ed40b51490fef181d43e7677a47a83cb6bf094e1d3890968fe"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-s3-encryption.so",
+      "bytes": 467416,
+      "input_sha256": "11120806d77742d4f2d6cd25498598a29d3ecdb97c309e174d7deb25b8e23d23",
+      "prepared_sha256": "565bcac454ecb78f167e1a134df09b73ad63cd0d9bbce8e6a3cc504c640fa897",
+      "sha256": "565bcac454ecb78f167e1a134df09b73ad63cd0d9bbce8e6a3cc504c640fa897"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-s3.so",
+      "bytes": 2902704,
+      "input_sha256": "7c4a40bc2e4ac47c6c5e1490be262d47d770b64794b1d866b31d4fa9052fba2c",
+      "prepared_sha256": "d670bdd9ab2e4452499708302369e7ebf862024053298c0f42a76561710e2ddf",
+      "sha256": "532ce5cae136ab75913ff382b07598ab2691c651bb03a1015841dabc94828445"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-sqs.so",
+      "bytes": 429232,
+      "input_sha256": "53df8c8f686b5c43c9ae55b084f1c2d96a459cb812a25eb8083dbfccf4e84b01",
+      "prepared_sha256": "947b8916fd6b5e4da042492dd43b5f9353492b4a1afaeae34bd8dae853d1ec52",
+      "sha256": "947b8916fd6b5e4da042492dd43b5f9353492b4a1afaeae34bd8dae853d1ec52"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-cpp-sdk-sts.so",
+      "bytes": 724776,
+      "input_sha256": "da218ef154965fa3b1bd8ba8c12c48598c7507356b7e05b46ad5184de37a2abe",
+      "prepared_sha256": "f6be24faeaeafc0b6f48e4d6be50f844a32f8ffbb0973d85b9df203a628afb54",
+      "sha256": "b136cc6259d8d09849727f79665b13652bf012d59c300a729fc529da5ff71ad8"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libaws-crt-cpp.so",
+      "bytes": 1201360,
+      "input_sha256": "2d23fffc7ba79fee54630e378c48f638e1f964bc53889db51bd452e3bea5a03b",
+      "prepared_sha256": "800f2330491c9ba3c747b0db53f5e7783cf5da7650a7751a9837f93d23885fbb",
+      "sha256": "5af7ee61af62ab9e1c757540131139a8129a78abc7184d11fb1df13541482c90"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libbson-1.0.so.0.0.0",
+      "bytes": 331312,
+      "input_sha256": "04710e16d0d5ac90355a000d83c68143765c567f1193591dfbf2b2b3ce48e62e",
+      "prepared_sha256": "069ba0a5297821b05da3bdcef528e9e3218cbd27a17fef924fda99e3979bf613",
+      "sha256": "f8a36d9cd775585927c335ad9fec5f5b3b250d9aa291545560223d891e9e3633"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libcrypto.so.3",
+      "bytes": 6397672,
+      "input_sha256": "d41f34e696ffa5ce5fc3ba2ee37077f5d12cddbf3de4ef813150a1ea144c1616",
+      "prepared_sha256": "fde8127335862327419729ee18e8511d28ca47fcb600830f5fdb1ee0af6c8b46",
+      "sha256": "64ad29a2e5f6e462eeb5a961cd8151d1e0c85104f591d152a14d52a02b2ba043"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libdouble-conversion.so.3.3.0",
+      "bytes": 77712,
+      "input_sha256": "1e2eacfe15a79afa240b9bfc5d33f23a4392d209643ecd8ebf3572e7f3fe9ad2",
+      "prepared_sha256": "1b08d84e03f5fc964e664115b1c470c3a3de14125bcdf86b210ebd79d70f25cc",
+      "sha256": "1b08d84e03f5fc964e664115b1c470c3a3de14125bcdf86b210ebd79d70f25cc"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libevent_core-2.1.so.7.0.1",
+      "bytes": 261208,
+      "input_sha256": "675ba93b24573da630def1a71c7a329ec84b8d65543bf2a6e047671bd9d13bcc",
+      "prepared_sha256": "b87ebb1eb3bb90c04a031360c73287f9c8c8814c20bc56d5afbf54cee2f0dbb2",
+      "sha256": "3e5761c035acc59cff3b7eab3ef0663d3a0febd8cf1e6e3f68a460d794d9c25d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libevent_extra-2.1.so.7.0.1",
+      "bytes": 173400,
+      "input_sha256": "e9b3b2f0ae3441aa5f7868681cb90b22c743e9589b06e34fc1733c7fd76cfacb",
+      "prepared_sha256": "f939f4d23e7a97422555b753226eaaa5479228a4096caeabf52d6adb0472ee95",
+      "sha256": "3c3d7b375be886e7a972c42c1c3588c09278389b5108a1ee43055b1dc5c243a7"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libevent_openssl-2.1.so.7.0.1",
+      "bytes": 38720,
+      "input_sha256": "b629f9ca51c5a94e2795d0f3067dc4e2a3aa2d72b573df9c463b36f62e6ea5c6",
+      "prepared_sha256": "8c0b5866605409eeb27568503ff9eb204fc1d0465aa7ac6f8d58feb0bb8ff968",
+      "sha256": "6e884176ecda77e247f91b9baf14d52c45f215a6c6c7808c460dbfd5f75c3071"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libevent_pthreads-2.1.so.7.0.1",
+      "bytes": 17120,
+      "input_sha256": "22db6889650fc5ad16847f0bd493dd98ad511ffe3c6d39824a2ff6dbf04d0789",
+      "prepared_sha256": "faa09e94f90d4a95f4082af5fe909744339fdcd4167a7abd6834c893fa62442f",
+      "sha256": "132110495217ff0fce96d749a494b82d454ae3e52463cb008c716321d4201039"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libfolly.so.0.58.0-dev",
+      "bytes": 9904472,
+      "input_sha256": "9282bc8c9bebd27de2475d280ae59bef1e6d42d6e04abc1078905d5bf308affd",
+      "prepared_sha256": "c96aea31761dc5c9be2a59b64eb73224adcaac3779dc8178f8f8806a69fa0e55",
+      "sha256": "6fbd639f6572c0d02cf967319989207e1c8fb81e049a495d00059bf6b328d840"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libfolly_crypto_detail_math_operation_avx2_disable.so.0.58.0-dev",
+      "bytes": 24376,
+      "input_sha256": "fe05428c3ed95b03ee947911f7e2dc31d3d23622b1663bfb45fd4bc5501cb131",
+      "prepared_sha256": "26625f1871b4430369080ef1070be12751fe940a154acd3d4a6ff1ab048d8eed",
+      "sha256": "e9060e0f08f9e6918db55fb12bb868f59e7b48df1a9e4cf17ada176441390367"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libfolly_crypto_detail_math_operation_sse2_disable.so.0.58.0-dev",
+      "bytes": 84976,
+      "input_sha256": "fe9e7596acbd8e50b22a50470d3beb7b0b47f4616ad5f897acdcbef0a4f0877a",
+      "prepared_sha256": "013e1abbcb46292b2c358fe8b87a11f7a967ddcc55cf8f7f7d850cec5a287161",
+      "sha256": "013e1abbcb46292b2c358fe8b87a11f7a967ddcc55cf8f7f7d850cec5a287161"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libfolly_crypto_lt_hash_avx2.so.0.58.0-dev",
+      "bytes": 42992,
+      "input_sha256": "ddf2df8333760a9b712d08b67bcd7c3f972f2b68f0b3713325aee3f6e1a54bcb",
+      "prepared_sha256": "707ed5597804bf44f8af48aa7ca946876ffaa638d9602b3e19d45936ab74e941",
+      "sha256": "22aa7343a3429520bb92f9105006ce66c9d91451df533792d4d5ee2abc2209c2"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libfolly_crypto_lt_hash_sse2.so.0.58.0-dev",
+      "bytes": 42992,
+      "input_sha256": "5fbbe6cf150d35edeaf2d20c33f09a63a1bdfc2ad68e8472e834d2224199f0de",
+      "prepared_sha256": "a5026d6c599c16935535db5e1e6fc56cf6ce87d42b404357ae2ccf08a1259876",
+      "sha256": "60b17d0ed92c834e55bb3721cc1b49fec182f5ad3660a1e603ef72800d76949d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgflags_nothreads.so.2.2.2",
+      "bytes": 219456,
+      "input_sha256": "7234b2f6278919ec34fdd3c935891e1a7fef159517366f4937bff69e0ad89cce",
+      "prepared_sha256": "10e3b083e8d671f5674367e05213190642ad7f17ec1df087ace6d5976df1aa65",
+      "sha256": "79bfdd240742946e3e068c036eaf8419da615cadf671c51e80155272a3087908"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libglog.so.0.7.1",
+      "bytes": 413840,
+      "input_sha256": "2eb130123a0485cbbc267ea169fb31fff891a5d7e527236f5272bc09730f3c41",
+      "prepared_sha256": "7afec4205554ce9f22279368e6f18571de801924dccd4fda5b208f74fd4fa1f9",
+      "sha256": "16492af5bfda64ce37dc4831bdf5e398058916f4f169d0abdb4644bf6f2f2857"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgpr.so.44.0.0",
+      "bytes": 1401704,
+      "input_sha256": "1b8c59160417975d3d2462f1327afb4c64bdc42fa43f6d6a2a3e75bdf89010af",
+      "prepared_sha256": "99e5f8639bd9217ccb87b78a4bb3ba79152a8db2115a9ea7d59065ccb95c7afc",
+      "sha256": "ec7e4cdca6b917482375dc50ec76c95d942d5477094c1010e986f1822f498812"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc++.so.1.67.1",
+      "bytes": 1395384,
+      "input_sha256": "cc92af7f20b02929a3c0c9b48298283fd7aee0a591eb64014588abaaf60b4de6",
+      "prepared_sha256": "b1fbf44b46d9e27a670a46228f81edc48e2e8a0f92b1976133887f15b6204cbb",
+      "sha256": "0e0847b8378fd98482eea9cc6f7ebef893c492b4ebfe4609cbc980aa477b1511"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc++_alts.so.1.67.1",
+      "bytes": 41392,
+      "input_sha256": "f14b17128412f06d6d39dffe672b05f0cdaae06cd5eb38884d04348682a73c8f",
+      "prepared_sha256": "494e57e79b6d1b969b4df803c747fa6a7dbe4160a7884167a8fc843979212da6",
+      "sha256": "a968e47b0ad349bfe311d55ebb4178ecd533ed5a11ade67613df0f5e885a1359"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc++_error_details.so.1.67.1",
+      "bytes": 14864,
+      "input_sha256": "e69c4fd438feac830e4dbe47e10a2f6589fa5a525e7b9c650166457ffe857f6a",
+      "prepared_sha256": "09f71f496ba23877881ea120937a262313ed04b05c9bb88822b612fbac4d93cb",
+      "sha256": "09f71f496ba23877881ea120937a262313ed04b05c9bb88822b612fbac4d93cb"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc++_reflection.so.1.67.1",
+      "bytes": 696048,
+      "input_sha256": "c99573878a759eb55883205f5804bb30b8b42489f8d9dd00ba61e771d0811805",
+      "prepared_sha256": "ee9091519bb2717ed206f9e5839b73e22f0a490bda625b262f72f7ccc9beb468",
+      "sha256": "e9e31bca54b1005bf7c1aec0169a6627894263450d2786f386c2457193be9a13"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc.so.44.0.0",
+      "bytes": 14932984,
+      "input_sha256": "f0d9137e01a8dc7da5054e898e9da15a5c0e7f4c934423176f35606c49f9164b",
+      "prepared_sha256": "218e868fcddcdd19b5320a7b2a21dab34d8e9e17e45077973a0a09ebcf128a2c",
+      "sha256": "5874b9b025c052d0876463f1d4c8ae8f23c25bef6eb9f70a336abd06a19dd718"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpc_authorization_provider.so.1.67.1",
+      "bytes": 5086312,
+      "input_sha256": "de51868a9b2168cb50fa49ae7a47ff1430d7bac3992a254b01a3c7c60cc14002",
+      "prepared_sha256": "ca734a59876db0d801c06e6ee043c318d5b3ade6ea09f39262bdd3f3889ffa9d",
+      "sha256": "a912a0676c16fd204db31c8d2b486209cec07c73abcec6af25cf7b2034fa77aa"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libgrpcpp_channelz.so.1.67.1",
+      "bytes": 705696,
+      "input_sha256": "35f92e86c8737b21c4609b7087bc07dfa95d373da77d8e3eea74da9c3fecfc7b",
+      "prepared_sha256": "489f966d313a9fbd60a11abfcf3cb9dc5fe05f50fcb36be2c0e4cb0d9f4ca125",
+      "sha256": "3ffc79ce269498a1c6f308f8a5e3abb9a75a7d83986cf7c0311e629eeff0be8a"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libhwloc.so.15.6.4",
+      "bytes": 391832,
+      "input_sha256": "78268fc4237fb80deb3c0fd7e3b4788b542b63b61641af8ce5152fb14ee126c0",
+      "prepared_sha256": "3b320ed72c5590769b0a29c5accc213f156aa6adbf82b6b6520d70ae80b38e2d",
+      "sha256": "3b320ed72c5590769b0a29c5accc213f156aa6adbf82b6b6520d70ae80b38e2d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libicudata.so.74.2",
+      "bytes": 30790616,
+      "input_sha256": "7e77c67308dd16a07b605dcd84df6b208f6aa512a0bf5cabf91dc99a5142c1f0",
+      "prepared_sha256": "6da803741e19ced249e42a7b36cb5869579c41b08652829200b295a254630db1",
+      "sha256": "6da803741e19ced249e42a7b36cb5869579c41b08652829200b295a254630db1"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libjemalloc.so.2",
+      "bytes": 819080,
+      "input_sha256": "f8b5c3e897bf000f59a0e76f2f6f4816f458a3c74e1f0162e6f8e1821a82257b",
+      "prepared_sha256": "0e8fcca95d45ed5a4a360530d838dee5eb19b35f6450ecdb1c218cb591660015",
+      "sha256": "0e8fcca95d45ed5a4a360530d838dee5eb19b35f6450ecdb1c218cb591660015"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libknowhere.so",
+      "bytes": 46383552,
+      "input_sha256": "ca594e7bd426def4204aa917551a6ddd837b1d3286448bd920bdb57c08e409b0",
+      "prepared_sha256": "f9165297cc2f54f1c4e3d70b83bb63e7f4f4d2243aa1c535b2d5afdf22ab3854",
+      "sha256": "ce4fc32c26f87912160bbf5b666b26441feb8b46567782dd5a5e58699cf14ef6"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/liblzma.so.5.4.5",
+      "bytes": 235664,
+      "input_sha256": "22383390d9d003d64bb694793860a82c516c310e125c5b7e4067ba76ebf9470c",
+      "prepared_sha256": "80899a2bcac0f8afdb045b0590f9521fd5a123b8147cb0fd9b79b93a94c8aa4e",
+      "sha256": "80899a2bcac0f8afdb045b0590f9521fd5a123b8147cb0fd9b79b93a94c8aa4e"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libmilvus-common.so",
+      "bytes": 34141800,
+      "input_sha256": "a5003e1bd85c89f28bb1fd8f274f9ae1e512d7153564424f243324a08ae4e883",
+      "prepared_sha256": "1eac1c7a3cc0f90fcf1f4938743ab8407c1b9564e9cd242fc04779f8c81784f3",
+      "sha256": "452eede57472b549101867401f37ae0eb70c4fce0c1e034d7329f202471d963a"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libmilvus-storage.so",
+      "bytes": 514441240,
+      "input_sha256": "44828240bb746b16377fff6028a3640a6d1d60c5dc8d766377b81cd78d69e4cd",
+      "prepared_sha256": "0541a953d60ac491b20f09943d35f614c9265b1530d08eafe0db8b12eef17d14",
+      "sha256": "5cdd6fc1216f43a18b62379208c63cc4ac1794a0d1ae16ab063d61695d7e9387"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libprotobuf.so.27.0.0",
+      "bytes": 4928648,
+      "input_sha256": "4e5e8925efffcbe602420e34bf299a50a69ac6ab22d01ed839b4524242072a6c",
+      "prepared_sha256": "59dfb47e7a1c16021a8c22f7cc3939077089b1bff40e223a28bbefd84cb94cb2",
+      "sha256": "3c401d658e68636b8804f7caa7fe4195717bf91f55376d5c61ff5aa723243bb3"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/librdkafka++.so.1",
+      "bytes": 264944,
+      "input_sha256": "62493e0dbd1f947b1501cb10de48de88c09f5814c8dda9eb9e890b3a09144d84",
+      "prepared_sha256": "f79933e6928cff8630ba8990156c0c0898f9dfda267b17ac34ac3b251540a09d",
+      "sha256": "f79933e6928cff8630ba8990156c0c0898f9dfda267b17ac34ac3b251540a09d"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/librdkafka.so.1",
+      "bytes": 4477416,
+      "input_sha256": "dd4d58b00d7809a33ede4b5eef0a808b098e555d730d611744882f0e52223e18",
+      "prepared_sha256": "f4db280f6e11f7791247d8555937bb926a4ba9e9815ed1fb8c4d41b166360be9",
+      "sha256": "f3dc45edd38140e640802dd0d7083518d1226cd01f425a3747cf3d7d59dcf0d1"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/librocksdb.so.6.29.5",
+      "bytes": 13337664,
+      "input_sha256": "67a888fe63d3a36165c943d1eda3ec9055edc0c08cc7212069be9abd7386164e",
+      "prepared_sha256": "e1e6d111c560e10fb20b9f9f6e023a6b7fe5de8ffde56294b1e4617ab9759b95",
+      "sha256": "21bdba4f445808f858b4ca71d664518513ef17d186b04a193cfe9f7d0e36d361"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libs2n.so.1.0.0",
+      "bytes": 1486992,
+      "input_sha256": "1994a0e1ed1ba3a050e2f8ad6cc2fe1403a552752576aee37ac558ab5f20f2e2",
+      "prepared_sha256": "e9ff6eb677a406f00f91305b978ec848e5b615d594c49b4396aefeaa3de418c0",
+      "sha256": "b205342bd8bc8ab2259fd0440e14fa8bc06c424f2b69bbe674d49fd2c90f8eb6"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libssl.so.3",
+      "bytes": 1247336,
+      "input_sha256": "8d22d3352f0e79fa275783d34b5e64008367c3c87a02e8c88f14200e149c8aa2",
+      "prepared_sha256": "6279ef799fd7e708eefa7c7c43abd963e7763f255c766f0b0454855ec20a1896",
+      "sha256": "6279ef799fd7e708eefa7c7c43abd963e7763f255c766f0b0454855ec20a1896"
+    },
+    {
+      "kind": "svs",
+      "sha256": "407dac16ff78399a50ff022a0904eb7bc8d312d15fafe6eb1dd5fd339202ed08"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libtbb.so.12.9",
+      "bytes": 343264,
+      "input_sha256": "4ce616f2e71d862c885a74559bf7e1a0331a119155cd2b040d5f9417597e3421",
+      "prepared_sha256": "59cca19a3fe275e2f5de417ca20442193d2b3aac6beee87a46186c902c4a3783",
+      "sha256": "59cca19a3fe275e2f5de417ca20442193d2b3aac6beee87a46186c902c4a3783"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libtbbbind_2_5.so.3.9",
+      "bytes": 30840,
+      "input_sha256": "200b08f569a23c0d3eed20b34d61622573e2f70931872096be8780be1be2f47f",
+      "prepared_sha256": "3f87d1f9514445277209c930dd54323a868884eda530fe1292ca87916144f699",
+      "sha256": "3f87d1f9514445277209c930dd54323a868884eda530fe1292ca87916144f699"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_base_lib.so.44.0.0",
+      "bytes": 15872,
+      "input_sha256": "75640a747b68cf9a8d090c95bf4a401a93a2fcb2f7744bb54e1878570070ffc0",
+      "prepared_sha256": "a4508f8df6cf12d19c971e83129d47e08197c646c5251fc21ec21a9592436f32",
+      "sha256": "a4508f8df6cf12d19c971e83129d47e08197c646c5251fc21ec21a9592436f32"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_json_lib.so.44.0.0",
+      "bytes": 174248,
+      "input_sha256": "6bc2531082bfb6b26b9bef69b05ae0ec53411572031e4f861dd03e01c2624a31",
+      "prepared_sha256": "4ba5c260b5e1a936578a064557bc61448e16e7bf8948a7e5c239f2ad3ec494b0",
+      "sha256": "4ba5c260b5e1a936578a064557bc61448e16e7bf8948a7e5c239f2ad3ec494b0"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_mem_lib.so.44.0.0",
+      "bytes": 16256,
+      "input_sha256": "fe1395342f4ebe5f89f8de4102187b5a411c96fed0f4b26539cdeca527189257",
+      "prepared_sha256": "2db1bc67329a57b355f735ea6c45fe485f8426a25092d4e2c9a68ee525445cb1",
+      "sha256": "2db1bc67329a57b355f735ea6c45fe485f8426a25092d4e2c9a68ee525445cb1"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_message_lib.so.44.0.0",
+      "bytes": 54096,
+      "input_sha256": "5fcfe4544e75edb0497298803e88c4f331694992154e9cf42eebd6ca63dd1b06",
+      "prepared_sha256": "e7ab9efd057b2c7d08a32a298b354f7678537df8fe1a1d485f7f63b703cded3f",
+      "sha256": "e7ab9efd057b2c7d08a32a298b354f7678537df8fe1a1d485f7f63b703cded3f"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_mini_descriptor_lib.so.44.0.0",
+      "bytes": 44536,
+      "input_sha256": "2a5f7ef669e6ae3e4a171c9f9d42acf5d273791123f1387cb3362f4ca547781c",
+      "prepared_sha256": "e71833edbfb87dc6a2f79cdf816f425f2f37cd2b89d898ec017de749f83001aa",
+      "sha256": "e71833edbfb87dc6a2f79cdf816f425f2f37cd2b89d898ec017de749f83001aa"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_textformat_lib.so.44.0.0",
+      "bytes": 140408,
+      "input_sha256": "96323de126a4f599c74b3d1efb96083ff1ed3b882601f121716dc204e04fd08b",
+      "prepared_sha256": "063148c6c0ec53944c3d0b25701f40641ed2bc926142c45c40c50dbd5fa95d43",
+      "sha256": "063148c6c0ec53944c3d0b25701f40641ed2bc926142c45c40c50dbd5fa95d43"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libupb_wire_lib.so.44.0.0",
+      "bytes": 39400,
+      "input_sha256": "216575ddc50287833c1b708fb02f925370128ea557d42eb47bfb4e90735a0021",
+      "prepared_sha256": "0ef5e3aeb2f1ca6e8d87cd3b269ce490836d635ae1b4e468e6aecfe7b48ed2f6",
+      "sha256": "0ef5e3aeb2f1ca6e8d87cd3b269ce490836d635ae1b4e468e6aecfe7b48ed2f6"
+    },
+    {
+      "kind": "strip",
+      "source": "milvus/lib/libutf8_range_lib.so.44.0.0",
+      "bytes": 15128,
+      "input_sha256": "f8caa9248826f9c63b45eb2dc05de2d9ab31cc37a3b22c11a4279e2e3fb5c327",
+      "prepared_sha256": "8f8c30377a277c9efe737cb0060bbfe9236fbad3333ea85a0355b06463005e15",
+      "sha256": "8f8c30377a277c9efe737cb0060bbfe9236fbad3333ea85a0355b06463005e15"
+    },
+    {
+      "kind": "copy",
+      "source": "milvus/lib/ossl-modules/fips.so",
+      "bytes": 2620616,
+      "input_sha256": "e9855557b55e32997cdb352c7cd4abe5fe326921fde2c13e7c4c3855358c0180",
+      "prepared_sha256": "e9855557b55e32997cdb352c7cd4abe5fe326921fde2c13e7c4c3855358c0180",
+      "sha256": "e9855557b55e32997cdb352c7cd4abe5fe326921fde2c13e7c4c3855358c0180"
+    },
+    {
+      "kind": "copy",
+      "source": "milvus/lib/ossl-modules/legacy.so",
+      "bytes": 168664,
+      "input_sha256": "8fa16125359e289421cbc6ca1744bab9c09bbd7f9abfbc5cb125982426702b4e",
+      "prepared_sha256": "8fa16125359e289421cbc6ca1744bab9c09bbd7f9abfbc5cb125982426702b4e",
+      "sha256": "8fa16125359e289421cbc6ca1744bab9c09bbd7f9abfbc5cb125982426702b4e"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libaio.so.1.0.1",
+      "bytes": 14456,
+      "input_sha256": "9230aa3b63b95b47171d8771b1cdd93f4abab2a86bbb7904c24d5784cdba2c05",
+      "prepared_sha256": "9230aa3b63b95b47171d8771b1cdd93f4abab2a86bbb7904c24d5784cdba2c05",
+      "sha256": "9230aa3b63b95b47171d8771b1cdd93f4abab2a86bbb7904c24d5784cdba2c05"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libc.so.6",
+      "bytes": 2220400,
+      "input_sha256": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+      "prepared_sha256": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+      "sha256": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libdl.so.2",
+      "bytes": 14432,
+      "input_sha256": "abc0d047620ed0a178f711992507e663c225b0024c8c46b21c94fd28ca9a2ade",
+      "prepared_sha256": "abc0d047620ed0a178f711992507e663c225b0024c8c46b21c94fd28ca9a2ade",
+      "sha256": "abc0d047620ed0a178f711992507e663c225b0024c8c46b21c94fd28ca9a2ade"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "bytes": 125488,
+      "input_sha256": "468a4f6044579838e12406288d53355cbcebe512b28ef2ad1811d3e8c64f6043",
+      "prepared_sha256": "468a4f6044579838e12406288d53355cbcebe512b28ef2ad1811d3e8c64f6043",
+      "sha256": "468a4f6044579838e12406288d53355cbcebe512b28ef2ad1811d3e8c64f6043"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+      "bytes": 298776,
+      "input_sha256": "544381767564b4b770c51855c0b1cb39ad46e3ff41f8c2e92978c42e3a7b4fa6",
+      "prepared_sha256": "544381767564b4b770c51855c0b1cb39ad46e3ff41f8c2e92978c42e3a7b4fa6",
+      "sha256": "544381767564b4b770c51855c0b1cb39ad46e3ff41f8c2e92978c42e3a7b4fa6"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libm.so.6",
+      "bytes": 940560,
+      "input_sha256": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+      "prepared_sha256": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+      "sha256": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libnss_dns.so.2",
+      "bytes": 14352,
+      "input_sha256": "b08bb6bea1d978d7efbbc847c406039d15ad7e28c6f86db5b9734f9c0144025e",
+      "prepared_sha256": "b08bb6bea1d978d7efbbc847c406039d15ad7e28c6f86db5b9734f9c0144025e",
+      "sha256": "b08bb6bea1d978d7efbbc847c406039d15ad7e28c6f86db5b9734f9c0144025e"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libnss_files.so.2",
+      "bytes": 14352,
+      "input_sha256": "fea4a5efa88d77f8404711a20d20fde86a9058a04de8d5f30cef4e44b51cc279",
+      "prepared_sha256": "fea4a5efa88d77f8404711a20d20fde86a9058a04de8d5f30cef4e44b51cc279",
+      "sha256": "fea4a5efa88d77f8404711a20d20fde86a9058a04de8d5f30cef4e44b51cc279"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libpthread.so.0",
+      "bytes": 21448,
+      "input_sha256": "fbed9505adacada2abb37c6b43be2df6de81e742712c6025694ba48de62c7e78",
+      "prepared_sha256": "fbed9505adacada2abb37c6b43be2df6de81e742712c6025694ba48de62c7e78",
+      "sha256": "fbed9505adacada2abb37c6b43be2df6de81e742712c6025694ba48de62c7e78"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libresolv.so.2",
+      "bytes": 64456,
+      "input_sha256": "94f948bcad54d3e824823f3cc35d9ecaf1c793464253af9515b9cb31a8270bb1",
+      "prepared_sha256": "94f948bcad54d3e824823f3cc35d9ecaf1c793464253af9515b9cb31a8270bb1",
+      "sha256": "94f948bcad54d3e824823f3cc35d9ecaf1c793464253af9515b9cb31a8270bb1"
+    },
+    {
+      "kind": "copy",
+      "source": "usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30",
+      "bytes": 2264392,
+      "input_sha256": "6cfbefda6c025c3ccdaba811c981e243b0eabd983ea85109db4043c3591cdd27",
+      "prepared_sha256": "6cfbefda6c025c3ccdaba811c981e243b0eabd983ea85109db4043c3591cdd27",
+      "sha256": "6cfbefda6c025c3ccdaba811c981e243b0eabd983ea85109db4043c3591cdd27"
+    }
+  ],
+  "aliases": {
+    "/@milvus/runtime/ld-linux-x86-64.so.2": 0,
+    "/@milvus/lib/libmilvus_core.so": 1,
+    "/@milvus/bin/milvus": 2,
+    "/@milvus/lib/libaddress_sorting.so.44.0.0": 3,
+    "/@milvus/lib/libatomic.so.1": 4,
+    "/@milvus/lib/libaws-c-auth.so.1.0.2": 5,
+    "/@milvus/lib/libaws-c-cal.so.1.0.0": 6,
+    "/@milvus/lib/libaws-c-common.so.1.0.5": 7,
+    "/@milvus/lib/libaws-c-compression.so.1.0.0": 8,
+    "/@milvus/lib/libaws-c-event-stream.so.1.0.0": 9,
+    "/@milvus/lib/libaws-c-http.so.1.1.1": 10,
+    "/@milvus/lib/libaws-c-io.so.1.1.1": 11,
+    "/@milvus/lib/libaws-c-mqtt.so.1.1.2": 12,
+    "/@milvus/lib/libaws-c-s3.so.1.5.1": 13,
+    "/@milvus/lib/libaws-c-sdkutils.so.1.0.1": 14,
+    "/@milvus/lib/libaws-checksums.so.1.0.1": 15,
+    "/@milvus/lib/libaws-cpp-sdk-access-management.so": 16,
+    "/@milvus/lib/libaws-cpp-sdk-cognito-identity.so": 17,
+    "/@milvus/lib/libaws-cpp-sdk-config.so": 18,
+    "/@milvus/lib/libaws-cpp-sdk-core.so": 19,
+    "/@milvus/lib/libaws-cpp-sdk-iam.so": 20,
+    "/@milvus/lib/libaws-cpp-sdk-identity-management.so": 21,
+    "/@milvus/lib/libaws-cpp-sdk-kms.so": 22,
+    "/@milvus/lib/libaws-cpp-sdk-monitoring.so": 23,
+    "/@milvus/lib/libaws-cpp-sdk-queues.so": 24,
+    "/@milvus/lib/libaws-cpp-sdk-s3-crt.so": 25,
+    "/@milvus/lib/libaws-cpp-sdk-s3-encryption.so": 26,
+    "/@milvus/lib/libaws-cpp-sdk-s3.so": 27,
+    "/@milvus/lib/libaws-cpp-sdk-sqs.so": 28,
+    "/@milvus/lib/libaws-cpp-sdk-sts.so": 29,
+    "/@milvus/lib/libaws-crt-cpp.so": 30,
+    "/@milvus/lib/libbson-1.0.so.0.0.0": 31,
+    "/@milvus/lib/libcrypto.so.3": 32,
+    "/@milvus/lib/libdouble-conversion.so.3.3.0": 33,
+    "/@milvus/lib/libevent_core-2.1.so.7.0.1": 34,
+    "/@milvus/lib/libevent_extra-2.1.so.7.0.1": 35,
+    "/@milvus/lib/libevent_openssl-2.1.so.7.0.1": 36,
+    "/@milvus/lib/libevent_pthreads-2.1.so.7.0.1": 37,
+    "/@milvus/lib/libfolly.so.0.58.0-dev": 38,
+    "/@milvus/lib/libfolly_crypto_detail_math_operation_avx2_disable.so.0.58.0-dev": 39,
+    "/@milvus/lib/libfolly_crypto_detail_math_operation_sse2_disable.so.0.58.0-dev": 40,
+    "/@milvus/lib/libfolly_crypto_lt_hash_avx2.so.0.58.0-dev": 41,
+    "/@milvus/lib/libfolly_crypto_lt_hash_sse2.so.0.58.0-dev": 42,
+    "/@milvus/lib/libgflags_nothreads.so.2.2.2": 43,
+    "/@milvus/lib/libglog.so.0.7.1": 44,
+    "/@milvus/lib/libgpr.so.44.0.0": 45,
+    "/@milvus/lib/libgrpc++.so.1.67.1": 46,
+    "/@milvus/lib/libgrpc++_alts.so.1.67.1": 47,
+    "/@milvus/lib/libgrpc++_error_details.so.1.67.1": 48,
+    "/@milvus/lib/libgrpc++_reflection.so.1.67.1": 49,
+    "/@milvus/lib/libgrpc.so.44.0.0": 50,
+    "/@milvus/lib/libgrpc_authorization_provider.so.1.67.1": 51,
+    "/@milvus/lib/libgrpcpp_channelz.so.1.67.1": 52,
+    "/@milvus/lib/libhwloc.so.15.6.4": 53,
+    "/@milvus/lib/libicudata.so.74.2": 54,
+    "/@milvus/lib/libjemalloc.so.2": 55,
+    "/@milvus/lib/libknowhere.so": 56,
+    "/@milvus/lib/liblzma.so.5.4.5": 57,
+    "/@milvus/lib/libmilvus-common.so": 58,
+    "/@milvus/lib/libmilvus-storage.so": 59,
+    "/@milvus/lib/libprotobuf.so.27.0.0": 60,
+    "/@milvus/lib/librdkafka++.so.1": 61,
+    "/@milvus/lib/librdkafka.so.1": 62,
+    "/@milvus/lib/librocksdb.so.6.29.5": 63,
+    "/@milvus/lib/libs2n.so.1.0.0": 64,
+    "/@milvus/lib/libssl.so.3": 65,
+    "/@milvus/lib/libsvs_runtime.so.0.5.1": 66,
+    "/@milvus/lib/libtbb.so.12.9": 67,
+    "/@milvus/lib/libtbbbind_2_5.so.3.9": 68,
+    "/@milvus/lib/libupb_base_lib.so.44.0.0": 69,
+    "/@milvus/lib/libupb_json_lib.so.44.0.0": 70,
+    "/@milvus/lib/libupb_mem_lib.so.44.0.0": 71,
+    "/@milvus/lib/libupb_message_lib.so.44.0.0": 72,
+    "/@milvus/lib/libupb_mini_descriptor_lib.so.44.0.0": 73,
+    "/@milvus/lib/libupb_textformat_lib.so.44.0.0": 74,
+    "/@milvus/lib/libupb_wire_lib.so.44.0.0": 75,
+    "/@milvus/lib/libutf8_range_lib.so.44.0.0": 76,
+    "/@milvus/lib/ossl-modules/fips.so": 77,
+    "/@milvus/lib/ossl-modules/legacy.so": 78,
+    "/@milvus/runtime/libaio.so.1": 79,
+    "/@milvus/runtime/libc.so.6": 80,
+    "/@milvus/runtime/libdl.so.2": 81,
+    "/@milvus/runtime/libgcc_s.so.1": 82,
+    "/@milvus/runtime/libgomp.so.1": 83,
+    "/@milvus/runtime/libm.so.6": 84,
+    "/@milvus/runtime/libnss_dns.so.2": 85,
+    "/@milvus/runtime/libnss_files.so.2": 86,
+    "/@milvus/runtime/libpthread.so.0": 87,
+    "/@milvus/runtime/libresolv.so.2": 88,
+    "/@milvus/runtime/libstdc++.so.6": 89,
+    "/@milvus/lib/libaddress_sorting.so": 3,
+    "/@milvus/lib/libaddress_sorting.so.44": 3,
+    "/@milvus/lib/libaws-c-auth.so": 5,
+    "/@milvus/lib/libaws-c-auth.so.1.0": 5,
+    "/@milvus/lib/libaws-c-cal.so": 6,
+    "/@milvus/lib/libaws-c-cal.so.1.0": 6,
+    "/@milvus/lib/libaws-c-common.so": 7,
+    "/@milvus/lib/libaws-c-common.so.1.0": 7,
+    "/@milvus/lib/libaws-c-compression.so": 8,
+    "/@milvus/lib/libaws-c-compression.so.1.0": 8,
+    "/@milvus/lib/libaws-c-event-stream.so": 9,
+    "/@milvus/lib/libaws-c-event-stream.so.1.0": 9,
+    "/@milvus/lib/libaws-c-http.so": 10,
+    "/@milvus/lib/libaws-c-http.so.1.1": 10,
+    "/@milvus/lib/libaws-c-io.so": 11,
+    "/@milvus/lib/libaws-c-io.so.1.1": 11,
+    "/@milvus/lib/libaws-c-mqtt.so": 12,
+    "/@milvus/lib/libaws-c-mqtt.so.1.1": 12,
+    "/@milvus/lib/libaws-c-s3.so": 13,
+    "/@milvus/lib/libaws-c-s3.so.1.5": 13,
+    "/@milvus/lib/libaws-c-sdkutils.so": 14,
+    "/@milvus/lib/libaws-c-sdkutils.so.1.0": 14,
+    "/@milvus/lib/libaws-checksums.so": 15,
+    "/@milvus/lib/libaws-checksums.so.1.0": 15,
+    "/@milvus/lib/libbson-1.0.so": 31,
+    "/@milvus/lib/libbson-1.0.so.0": 31,
+    "/@milvus/lib/libcrypto.so": 32,
+    "/@milvus/lib/libdouble-conversion.so": 33,
+    "/@milvus/lib/libdouble-conversion.so.3": 33,
+    "/@milvus/lib/libevent_core-2.1.so": 34,
+    "/@milvus/lib/libevent_core-2.1.so.7": 34,
+    "/@milvus/lib/libevent_core.so": 34,
+    "/@milvus/lib/libevent_extra-2.1.so": 35,
+    "/@milvus/lib/libevent_extra-2.1.so.7": 35,
+    "/@milvus/lib/libevent_extra.so": 35,
+    "/@milvus/lib/libevent_openssl-2.1.so": 36,
+    "/@milvus/lib/libevent_openssl-2.1.so.7": 36,
+    "/@milvus/lib/libevent_openssl.so": 36,
+    "/@milvus/lib/libevent_pthreads-2.1.so": 37,
+    "/@milvus/lib/libevent_pthreads-2.1.so.7": 37,
+    "/@milvus/lib/libevent_pthreads.so": 37,
+    "/@milvus/lib/libfolly.so": 38,
+    "/@milvus/lib/libfolly_crypto_detail_math_operation_avx2_disable.so": 39,
+    "/@milvus/lib/libfolly_crypto_detail_math_operation_sse2_disable.so": 40,
+    "/@milvus/lib/libfolly_crypto_lt_hash_avx2.so": 41,
+    "/@milvus/lib/libfolly_crypto_lt_hash_sse2.so": 42,
+    "/@milvus/lib/libgflags_nothreads.so": 43,
+    "/@milvus/lib/libgflags_nothreads.so.2.2": 43,
+    "/@milvus/lib/libglog.so": 44,
+    "/@milvus/lib/libglog.so.2": 44,
+    "/@milvus/lib/libgpr.so": 45,
+    "/@milvus/lib/libgpr.so.44": 45,
+    "/@milvus/lib/libgrpc++.so": 46,
+    "/@milvus/lib/libgrpc++.so.1.67": 46,
+    "/@milvus/lib/libgrpc++_alts.so": 47,
+    "/@milvus/lib/libgrpc++_alts.so.1.67": 47,
+    "/@milvus/lib/libgrpc++_error_details.so": 48,
+    "/@milvus/lib/libgrpc++_error_details.so.1.67": 48,
+    "/@milvus/lib/libgrpc++_reflection.so": 49,
+    "/@milvus/lib/libgrpc++_reflection.so.1.67": 49,
+    "/@milvus/lib/libgrpc.so": 50,
+    "/@milvus/lib/libgrpc.so.44": 50,
+    "/@milvus/lib/libgrpc_authorization_provider.so": 51,
+    "/@milvus/lib/libgrpc_authorization_provider.so.1.67": 51,
+    "/@milvus/lib/libgrpcpp_channelz.so": 52,
+    "/@milvus/lib/libgrpcpp_channelz.so.1.67": 52,
+    "/@milvus/lib/libhwloc.so": 53,
+    "/@milvus/lib/libhwloc.so.15": 53,
+    "/@milvus/lib/libicudata.so": 54,
+    "/@milvus/lib/libicudata.so.74": 54,
+    "/@milvus/lib/libjemalloc.so": 55,
+    "/@milvus/lib/liblzma.so": 57,
+    "/@milvus/lib/liblzma.so.5": 57,
+    "/@milvus/lib/libprotobuf.so": 60,
+    "/@milvus/lib/librdkafka++.so": 61,
+    "/@milvus/lib/librdkafka.so": 62,
+    "/@milvus/lib/librocksdb.so": 63,
+    "/@milvus/lib/librocksdb.so.6": 63,
+    "/@milvus/lib/libs2n.so": 64,
+    "/@milvus/lib/libs2n.so.1": 64,
+    "/@milvus/lib/libssl.so": 65,
+    "/@milvus/lib/libsvs_runtime.so": 66,
+    "/@milvus/lib/libsvs_runtime.so.0": 66,
+    "/@milvus/lib/libtbb.so": 67,
+    "/@milvus/lib/libtbb.so.12": 67,
+    "/@milvus/lib/libtbbbind_2_5.so": 68,
+    "/@milvus/lib/libtbbbind_2_5.so.3": 68,
+    "/@milvus/lib/libupb_base_lib.so": 69,
+    "/@milvus/lib/libupb_base_lib.so.44": 69,
+    "/@milvus/lib/libupb_json_lib.so": 70,
+    "/@milvus/lib/libupb_json_lib.so.44": 70,
+    "/@milvus/lib/libupb_mem_lib.so": 71,
+    "/@milvus/lib/libupb_mem_lib.so.44": 71,
+    "/@milvus/lib/libupb_message_lib.so": 72,
+    "/@milvus/lib/libupb_message_lib.so.44": 72,
+    "/@milvus/lib/libupb_mini_descriptor_lib.so": 73,
+    "/@milvus/lib/libupb_mini_descriptor_lib.so.44": 73,
+    "/@milvus/lib/libupb_textformat_lib.so": 74,
+    "/@milvus/lib/libupb_textformat_lib.so.44": 74,
+    "/@milvus/lib/libupb_wire_lib.so": 75,
+    "/@milvus/lib/libupb_wire_lib.so.44": 75,
+    "/@milvus/lib/libutf8_range_lib.so": 76,
+    "/@milvus/lib/libutf8_range_lib.so.44": 76
+  }
+}

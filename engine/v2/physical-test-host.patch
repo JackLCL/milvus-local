@@ -1,0 +1,13 @@
+--- a/pkg/util/hardware/hardware_info_test.go
++++ b/pkg/util/hardware/hardware_info_test.go
+@@ -56,6 +56,10 @@
+ 	for _, tc := range cases {
+ 		t.Run(tc.name, func(t *testing.T) {
+ 			// Keep the package's background memory watcher outside these mocks.
++			// Pin both host memory sources to the same fixture. The three
++			// cgroup cases and all warning assertions remain unchanged.
++			fastMock := mockey.Mock(localPhysicalBytes).IncludeCurrentGoRoutine().Return(hostMemory, true).Build()
++			t.Cleanup(func() { fastMock.UnPatch() })
+ 			hostMock := mockey.Mock(mem.VirtualMemory).IncludeCurrentGoRoutine().Return(&mem.VirtualMemoryStat{Total: hostMemory}, nil).Build()
+ 			t.Cleanup(func() { hostMock.UnPatch() })
+ 			containerMock := mockey.Mock(getContainerMemLimit).IncludeCurrentGoRoutine().Return(tc.limit, tc.err).Build()

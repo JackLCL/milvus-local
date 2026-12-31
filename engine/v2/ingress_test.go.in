@@ -1,0 +1,104 @@
+package localdrain
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestLocalRequestDrain(t *testing.T) {
+	for _, proto := range []int{1, 2} {
+		var gate gate
+		var admitted atomic.Int64
+		const clients = 16
+		started := make(chan struct{}, clients)
+		done := make(chan struct{})
+		h := gate.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			admitted.Add(1)
+			started <- struct{}{}
+			<-done
+			w.WriteHeader(http.StatusCreated)
+		}))
+		request := func() int {
+			r := httptest.NewRequest(http.MethodPost, "http://localhost/insert", nil)
+			r.ProtoMajor = proto
+			if proto == 2 {
+				r.Header.Set("Content-Type", "application/grpc")
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			return w.Code
+		}
+		var workers sync.WaitGroup
+		for i := 0; i < clients; i++ {
+			workers.Add(1)
+			go func() {
+				defer workers.Done()
+				if got := request(); got != http.StatusCreated {
+					t.Errorf("admitted request got %d", got)
+				}
+			}()
+		}
+		for i := 0; i < clients; i++ {
+			<-started
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if gate.Drain(ctx) != context.Canceled {
+			t.Fatal("timed out while active")
+		}
+		if request() != http.StatusServiceUnavailable {
+			t.Fatal("late request entered")
+		}
+		wait, cancelWait := context.WithTimeout(context.Background(), time.Second*5)
+		results := make(chan error, 8)
+		for i := 0; i < cap(results); i++ {
+			go func() { results <- gate.Drain(wait) }()
+		}
+		close(done)
+		workers.Wait()
+		for i := 0; i < cap(results); i++ {
+			if err := <-results; err != nil {
+				t.Error(err)
+			}
+		}
+		cancelWait()
+		if request() != http.StatusServiceUnavailable || admitted.Load() != clients {
+			t.Fatal("gate reopened")
+		}
+	}
+}
+
+func TestLocalRequestQuiescence(t *testing.T) {
+	var idle gate
+	if idle.Drain(context.Background()) != nil || idle.enter() {
+		t.Fatal("idle gate left open")
+	}
+	for n := 0; n < 20; n++ {
+		var g gate
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := 0; i < 32; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				if g.enter() {
+					g.leave()
+				}
+			}()
+		}
+		close(start)
+		if err := g.Drain(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		wg.Wait()
+		if g.enter() || g.active != 0 {
+			t.Fatal("request survived drain")
+		}
+	}
+}

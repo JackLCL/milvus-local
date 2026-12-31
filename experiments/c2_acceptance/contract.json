@@ -1,0 +1,1421 @@
+{
+  "surface": [
+    "RPC CreateCollection",
+    "RPC DropCollection",
+    "RPC HasCollection",
+    "RPC LoadCollection",
+    "RPC ReleaseCollection",
+    "RPC DescribeCollection",
+    "RPC BatchDescribeCollection",
+    "RPC GetCollectionStatistics",
+    "RPC ShowCollections",
+    "RPC AlterCollection",
+    "RPC AlterCollectionField",
+    "RPC AddCollectionFunction",
+    "RPC AlterCollectionFunction",
+    "RPC DropCollectionFunction",
+    "RPC TruncateCollection",
+    "RPC CreatePartition",
+    "RPC DropPartition",
+    "RPC HasPartition",
+    "RPC LoadPartitions",
+    "RPC Prewarm",
+    "RPC DescribePrewarmTask",
+    "RPC ReleasePartitions",
+    "RPC GetPartitionStatistics",
+    "RPC ShowPartitions",
+    "RPC CreateNamespace",
+    "RPC DescribeNamespace",
+    "RPC ListNamespaces",
+    "RPC DropNamespace",
+    "RPC HasNamespace",
+    "RPC GetNamespaceStats",
+    "RPC GetLoadingProgress",
+    "RPC GetLoadState",
+    "RPC CreateAlias",
+    "RPC DropAlias",
+    "RPC AlterAlias",
+    "RPC DescribeAlias",
+    "RPC ListAliases",
+    "RPC CreateIndex",
+    "RPC AlterIndex",
+    "RPC DescribeIndex",
+    "RPC GetIndexStatistics",
+    "RPC GetIndexState",
+    "RPC GetIndexBuildProgress",
+    "RPC DropIndex",
+    "RPC Insert",
+    "RPC Delete",
+    "RPC Upsert",
+    "RPC Search",
+    "RPC HybridSearch",
+    "RPC Flush",
+    "RPC Query",
+    "RPC CalcDistance",
+    "RPC FlushAll",
+    "RPC AddCollectionField",
+    "RPC AddCollectionStructField",
+    "RPC GetFlushState",
+    "RPC GetFlushAllState",
+    "RPC GetPersistentSegmentInfo",
+    "RPC GetQuerySegmentInfo",
+    "RPC GetReplicas",
+    "RPC Dummy",
+    "RPC RegisterLink",
+    "RPC GetMetrics",
+    "RPC GetComponentStates",
+    "RPC LoadBalance",
+    "RPC GetCompactionState",
+    "RPC ManualCompaction",
+    "RPC GetCompactionStateWithPlans",
+    "RPC Import",
+    "RPC GetImportState",
+    "RPC ListImportTasks",
+    "RPC CreateCredential",
+    "RPC UpdateCredential",
+    "RPC DeleteCredential",
+    "RPC ListCredUsers",
+    "RPC CreateRole",
+    "RPC AlterRole",
+    "RPC DropRole",
+    "RPC OperateUserRole",
+    "RPC SelectRole",
+    "RPC SelectUser",
+    "RPC OperatePrivilege",
+    "RPC OperatePrivilegeV2",
+    "RPC SelectGrant",
+    "RPC GetVersion",
+    "RPC CheckHealth",
+    "RPC CreateResourceGroup",
+    "RPC DropResourceGroup",
+    "RPC UpdateResourceGroups",
+    "RPC TransferNode",
+    "RPC TransferReplica",
+    "RPC ListResourceGroups",
+    "RPC DescribeResourceGroup",
+    "RPC RenameCollection",
+    "RPC ListIndexedSegment",
+    "RPC DescribeSegmentIndexData",
+    "RPC Connect",
+    "RPC AllocTimestamp",
+    "RPC CreateDatabase",
+    "RPC DropDatabase",
+    "RPC ListDatabases",
+    "RPC AlterDatabase",
+    "RPC DescribeDatabase",
+    "RPC ReplicateMessage",
+    "RPC BackupRBAC",
+    "RPC RestoreRBAC",
+    "RPC CreatePrivilegeGroup",
+    "RPC DropPrivilegeGroup",
+    "RPC ListPrivilegeGroups",
+    "RPC OperatePrivilegeGroup",
+    "RPC RunAnalyzer",
+    "RPC AddFileResource",
+    "RPC RemoveFileResource",
+    "RPC ListFileResources",
+    "RPC AddUserTags",
+    "RPC DeleteUserTags",
+    "RPC GetUserTags",
+    "RPC ListUsersWithTag",
+    "RPC CreateRowPolicy",
+    "RPC DropRowPolicy",
+    "RPC ListRowPolicies",
+    "RPC UpdateRowPolicy",
+    "RPC SetRLSPrincipalTags",
+    "RPC GetRLSPrincipalTags",
+    "RPC ListRLSPrincipals",
+    "RPC DeleteRLSPrincipalTags",
+    "RPC UpdateReplicateConfiguration",
+    "RPC GetReplicateConfiguration",
+    "RPC GetReplicateInfo",
+    "RPC CreateReplicateStream",
+    "RPC DumpMessages",
+    "RPC ComputePhraseMatchSlop",
+    "RPC CreateSnapshot",
+    "RPC DropSnapshot",
+    "RPC ListSnapshots",
+    "RPC DescribeSnapshot",
+    "RPC RestoreSnapshot",
+    "RPC RestoreExternalSnapshot",
+    "RPC ExportSnapshot",
+    "RPC GetExportSnapshotState",
+    "RPC GetRestoreSnapshotState",
+    "RPC ListRestoreSnapshotJobs",
+    "RPC PinSnapshotData",
+    "RPC UnpinSnapshotData",
+    "RPC AlterCollectionSchema",
+    "RPC BatchUpdateManifest",
+    "RPC RefreshExternalCollection",
+    "RPC GetRefreshExternalCollectionProgress",
+    "RPC ListRefreshExternalCollectionJobs",
+    "GET /v1/vector/collections",
+    "POST /v1/vector/collections/create",
+    "GET /v1/vector/collections/describe",
+    "POST /v1/vector/collections/drop",
+    "POST /v1/vector/query",
+    "POST /v1/vector/get",
+    "POST /v1/vector/delete",
+    "POST /v1/vector/insert",
+    "POST /v1/vector/upsert",
+    "POST /v1/vector/search",
+    "POST /v2/vectordb/collections/list",
+    "POST /v2/vectordb/collections/has",
+    "POST /v2/vectordb/collections/describe",
+    "POST /v2/vectordb/collections/get_stats",
+    "POST /v2/vectordb/collections/get_load_state",
+    "POST /v2/vectordb/collections/create",
+    "POST /v2/vectordb/collections/drop",
+    "POST /v2/vectordb/collections/truncate",
+    "POST /v2/vectordb/collections/rename",
+    "POST /v2/vectordb/collections/load",
+    "POST /v2/vectordb/collections/refresh_load",
+    "POST /v2/vectordb/collections/release",
+    "POST /v2/vectordb/collections/alter_properties",
+    "POST /v2/vectordb/collections/add_function",
+    "POST /v2/vectordb/collections/alter_function",
+    "POST /v2/vectordb/collections/drop_function",
+    "POST /v2/vectordb/collections/add_function_field",
+    "POST /v2/vectordb/collections/drop_function_field",
+    "POST /v2/vectordb/collections/drop_properties",
+    "POST /v2/vectordb/collections/compact",
+    "POST /v2/vectordb/collections/get_compaction_state",
+    "POST /v2/vectordb/collections/flush",
+    "POST /v2/vectordb/collections/fields/alter_properties",
+    "POST /v2/vectordb/collections/fields/add",
+    "POST /v2/vectordb/collections/fields/drop",
+    "POST /v2/vectordb/collections/struct_fields/add",
+    "POST /v2/vectordb/databases/create",
+    "POST /v2/vectordb/databases/drop",
+    "POST /v2/vectordb/databases/drop_properties",
+    "POST /v2/vectordb/databases/list",
+    "POST /v2/vectordb/databases/describe",
+    "POST /v2/vectordb/databases/alter",
+    "POST /v2/vectordb/databases/alter_properties",
+    "POST /v2/vectordb/entities/query",
+    "POST /v2/vectordb/entities/get",
+    "POST /v2/vectordb/entities/delete",
+    "POST /v2/vectordb/entities/insert",
+    "POST /v2/vectordb/entities/upsert",
+    "POST /v2/vectordb/entities/search",
+    "POST /v2/vectordb/entities/advanced_search",
+    "POST /v2/vectordb/entities/hybrid_search",
+    "POST /v2/vectordb/partitions/list",
+    "POST /v2/vectordb/partitions/has",
+    "POST /v2/vectordb/partitions/get_stats",
+    "POST /v2/vectordb/partitions/create",
+    "POST /v2/vectordb/partitions/drop",
+    "POST /v2/vectordb/partitions/load",
+    "POST /v2/vectordb/partitions/release",
+    "POST /v2/vectordb/users/list",
+    "POST /v2/vectordb/users/describe",
+    "POST /v2/vectordb/users/create",
+    "POST /v2/vectordb/users/update_password",
+    "POST /v2/vectordb/users/drop",
+    "POST /v2/vectordb/users/grant_role",
+    "POST /v2/vectordb/users/revoke_role",
+    "POST /v2/vectordb/roles/list",
+    "POST /v2/vectordb/roles/describe",
+    "POST /v2/vectordb/roles/create",
+    "POST /v2/vectordb/roles/alter",
+    "POST /v2/vectordb/roles/drop",
+    "POST /v2/vectordb/roles/grant_privilege",
+    "POST /v2/vectordb/roles/revoke_privilege",
+    "POST /v2/vectordb/roles/grant_privilege_v2",
+    "POST /v2/vectordb/roles/revoke_privilege_v2",
+    "POST /v2/vectordb/privilege_groups/create",
+    "POST /v2/vectordb/privilege_groups/drop",
+    "POST /v2/vectordb/privilege_groups/list",
+    "POST /v2/vectordb/privilege_groups/add_privileges_to_group",
+    "POST /v2/vectordb/privilege_groups/remove_privileges_from_group",
+    "POST /v2/vectordb/indexes/list",
+    "POST /v2/vectordb/indexes/describe",
+    "POST /v2/vectordb/indexes/create",
+    "POST /v2/vectordb/indexes/drop",
+    "POST /v2/vectordb/indexes/alter_properties",
+    "POST /v2/vectordb/indexes/drop_properties",
+    "POST /v2/vectordb/aliases/list",
+    "POST /v2/vectordb/aliases/describe",
+    "POST /v2/vectordb/aliases/create",
+    "POST /v2/vectordb/aliases/drop",
+    "POST /v2/vectordb/aliases/alter",
+    "POST /v2/vectordb/jobs/import/list",
+    "POST /v2/vectordb/jobs/import/create",
+    "POST /v2/vectordb/jobs/import/get_progress",
+    "POST /v2/vectordb/jobs/import/describe",
+    "POST /v2/vectordb/jobs/import/commit",
+    "POST /v2/vectordb/jobs/import/abort",
+    "POST /v2/vectordb/jobs/snapshot/restore_external",
+    "POST /v2/vectordb/jobs/snapshot/export",
+    "POST /v2/vectordb/jobs/snapshot/export/describe",
+    "POST /v2/vectordb/jobs/snapshot/describe",
+    "POST /v2/vectordb/jobs/snapshot/list",
+    "POST /v2/vectordb/snapshots/create",
+    "POST /v2/vectordb/snapshots/drop",
+    "POST /v2/vectordb/snapshots/list",
+    "POST /v2/vectordb/snapshots/describe",
+    "POST /v2/vectordb/snapshots/restore",
+    "POST /v2/vectordb/snapshots/pin",
+    "POST /v2/vectordb/snapshots/unpin",
+    "POST /v2/vectordb/jobs/external_collection/refresh",
+    "POST /v2/vectordb/jobs/external_collection/describe",
+    "POST /v2/vectordb/jobs/external_collection/list",
+    "POST /v2/vectordb/resource_groups/create",
+    "POST /v2/vectordb/resource_groups/drop",
+    "POST /v2/vectordb/resource_groups/alter",
+    "POST /v2/vectordb/resource_groups/describe",
+    "POST /v2/vectordb/resource_groups/list",
+    "POST /v2/vectordb/resource_groups/transfer_replica",
+    "POST /v2/vectordb/file_resources/add",
+    "POST /v2/vectordb/file_resources/remove",
+    "POST /v2/vectordb/file_resources/list",
+    "POST /v2/vectordb/segments/describe",
+    "POST /v2/vectordb/quotacenter/describe",
+    "POST /v2/vectordb/common/run_analyzer"
+  ],
+  "rest": [
+    "databases/create",
+    "databases/list",
+    "databases/describe",
+    "databases/alter",
+    "databases/alter_properties",
+    "databases/drop_properties",
+    "databases/drop",
+    "collections/create",
+    "collections/list",
+    "collections/has",
+    "collections/describe",
+    "collections/load",
+    "collections/get_load_state",
+    "partitions/create",
+    "partitions/has",
+    "partitions/get_stats",
+    "partitions/list",
+    "partitions/load",
+    "aliases/create",
+    "aliases/list",
+    "aliases/describe",
+    "aliases/alter",
+    "aliases/drop",
+    "entities/insert",
+    "entities/get",
+    "entities/query",
+    "entities/search",
+    "entities/upsert",
+    "entities/query/after_upsert",
+    "entities/advanced_search",
+    "entities/hybrid_search",
+    "entities/delete",
+    "entities/query/after_delete",
+    "collections/flush",
+    "collections/get_stats",
+    "entities/query/exact_count",
+    "quotacenter/describe",
+    "segments/describe",
+    "collections/refresh_load",
+    "indexes/list",
+    "indexes/describe",
+    "entities/insert/wrong_dimension",
+    "entities/query/invalid_filter",
+    "collections/describe/absent",
+    "entities/search/wrong_dimension",
+    "entities/query/after_rejections",
+    "jobs/import/list",
+    "jobs/external_collection/list",
+    "jobs/snapshot/list",
+    "snapshots/create",
+    "snapshots/list",
+    "snapshots/describe",
+    "snapshots/pin",
+    "snapshots/unpin",
+    "snapshots/restore",
+    "jobs/snapshot/describe",
+    "collections/load/snapshot",
+    "entities/query/snapshot",
+    "collections/drop/snapshot",
+    "snapshots/drop",
+    "collections/compact",
+    "collections/get_compaction_state",
+    "jobs/import/get_progress",
+    "jobs/import/describe",
+    "jobs/import/commit",
+    "jobs/import/abort",
+    "jobs/snapshot/export/describe",
+    "jobs/external_collection/describe",
+    "jobs/external_collection/refresh",
+    "jobs/import/create",
+    "jobs/snapshot/export",
+    "jobs/snapshot/restore_external",
+    "partitions/release",
+    "partitions/drop",
+    "collections/release",
+    "collections/alter_properties",
+    "collections/drop_properties",
+    "indexes/alter_properties",
+    "indexes/drop_properties",
+    "indexes/drop",
+    "indexes/create",
+    "collections/fields/add",
+    "collections/fields/alter_properties",
+    "collections/fields/drop",
+    "collections/struct_fields/add",
+    "collections/add_function",
+    "collections/add_function_field",
+    "collections/alter_function",
+    "collections/drop_function",
+    "collections/drop_function_field",
+    "collections/truncate",
+    "collections/rename",
+    "collections/drop",
+    "users/create",
+    "users/update_password",
+    "users/list",
+    "users/describe",
+    "roles/create",
+    "roles/alter",
+    "roles/list",
+    "roles/describe",
+    "users/grant_role",
+    "roles/grant_privilege",
+    "roles/revoke_privilege",
+    "roles/grant_privilege_v2",
+    "roles/revoke_privilege_v2",
+    "users/revoke_role",
+    "roles/drop",
+    "users/drop",
+    "privilege_groups/create",
+    "privilege_groups/list",
+    "privilege_groups/add_privileges_to_group",
+    "privilege_groups/remove_privileges_from_group",
+    "privilege_groups/drop",
+    "resource_groups/create",
+    "resource_groups/describe",
+    "resource_groups/alter",
+    "resource_groups/transfer_replica",
+    "file_resources/add",
+    "file_resources/remove",
+    "resource_groups/list",
+    "resource_groups/drop",
+    "file_resources/list",
+    "common/run_analyzer",
+    "v1/vector/collections/create",
+    "v1/vector/collections",
+    "v1/vector/collections/describe",
+    "v1/vector/insert",
+    "v1/vector/upsert",
+    "v1/vector/search",
+    "v1/vector/query",
+    "v1/vector/get",
+    "v1/vector/delete",
+    "v1/vector/collections/drop"
+  ],
+  "sdk": [
+    "absent",
+    "bad_filter",
+    "created",
+    "cross_insert",
+    "cross_query",
+    "cross_search",
+    "deleted",
+    "filtered",
+    "flushed",
+    "get",
+    "indexes",
+    "inserted",
+    "loaded",
+    "missing",
+    "query",
+    "reconnected",
+    "released",
+    "reloaded",
+    "remaining",
+    "search",
+    "updated",
+    "upserted"
+  ],
+  "pin": {
+    "core": "5cb562accd9a7228bda1a4310f00171f3aee2547",
+    "version": "3.0.8",
+    "image": "sha256:ac984671b9c46e84b401971706fea9dd5b14876faffe5606fb7d1bc6a472cb98",
+    "backup": "272c42d4098a83fb6f77bb8d00c586ba1e9d5565a42be285229114c1b1be1677",
+    "stock": "ca85e665edeb51e51a30c76487c0fbc468eaf00a6f96da9dedc4c7264a02ab6c"
+  },
+  "admin": {
+    "health.version": "positive",
+    "health.empty": "positive",
+    "health.check": "positive",
+    "health.state": "positive",
+    "health.metrics": "positive",
+    "health.tso": "positive",
+    "health.register": "probe",
+    "health.dummy": "probe",
+    "health.transfer_empty": "probe",
+    "health.loadbalance_unknown": "probe",
+    "health.resources": "positive",
+    "health.replication": "probe",
+    "health.import_unknown": "probe",
+    "health.import_list": "probe",
+    "health.phrase": "positive",
+    "database.initial": "positive",
+    "database.missing": "negative",
+    "database.create": "positive",
+    "database.verify": "positive",
+    "database.describe": "positive",
+    "database.set_property": "positive",
+    "database.read_property": "positive",
+    "database.drop_property": "positive",
+    "database.confirm_unset": "positive",
+    "database.select": "positive",
+    "database.create_isolated": "positive",
+    "database.nonempty_drop": "negative",
+    "database.sees": "positive",
+    "database.reset": "positive",
+    "database.hidden": "positive",
+    "database.reselect": "positive",
+    "database.cleanup_collection": "positive",
+    "database.leave": "positive",
+    "database.cleanup": "positive",
+    "database.final": "positive",
+    "collection.create": "positive",
+    "collection.conflicting_schema": "negative",
+    "collection.exists": "positive",
+    "collection.describe": "positive",
+    "collection.missing": "negative",
+    "collection.ttl_set": "positive",
+    "collection.ttl_read": "positive",
+    "collection.ttl_unset": "positive",
+    "collection.ttl_gone": "positive",
+    "field.alter_length": "positive",
+    "field.verify_length": "positive",
+    "field.add": "positive",
+    "field.add_duplicate": "negative",
+    "field.verify": "positive",
+    "field.drop": "positive",
+    "field.gone": "positive",
+    "partition.create": "positive",
+    "partition.has": "positive",
+    "partition.none": "positive",
+    "partition.list": "positive",
+    "partition.protect_default": "negative",
+    "alias.other": "positive",
+    "alias.create": "positive",
+    "alias.describe": "positive",
+    "alias.list": "positive",
+    "alias.alter": "positive",
+    "alias.moved": "positive",
+    "alias.drop": "positive",
+    "alias.gone": "negative",
+    "collection.rename": "positive",
+    "collection.renamed": "positive",
+    "collection.old_name": "positive",
+    "collection.drop_renamed": "positive",
+    "collection.batch_describe": "positive",
+    "index.load_absent": "negative",
+    "index.create": "positive",
+    "index.list": "positive",
+    "index.describe": "positive",
+    "index.modify": "positive",
+    "index.verify": "positive",
+    "index.unset": "positive",
+    "index.drop_scalar": "positive",
+    "index.onlyvector": "positive",
+    "partition.load": "positive",
+    "partition.load_state": "positive",
+    "partition.release": "positive",
+    "load.full": "positive",
+    "load.refresh": "positive",
+    "load.status": "positive",
+    "load.replicas": "positive",
+    "load.progress": "positive",
+    "index.statistics": "positive",
+    "index.state": "probe",
+    "index.progress": "probe",
+    "write.insert": "positive",
+    "write.partition": "positive",
+    "write.partition_read": "positive",
+    "write.dynamic": "positive",
+    "write.nested": "positive",
+    "write.null": "positive",
+    "write.ids": "positive",
+    "write.invalid_query": "negative",
+    "write.missing_partition": "negative",
+    "write.invalid_dim": "negative",
+    "write.invalid_search": "negative",
+    "write.filtered_search": "positive",
+    "write.upsert": "positive",
+    "write.upsert_visible": "positive",
+    "write.delete": "positive",
+    "write.verify_delete": "positive",
+    "write.flush": "positive",
+    "write.flush_all": "positive",
+    "write.collection_rows": "positive",
+    "write.partition_rows": "positive",
+    "write.loaded_segments": "positive",
+    "health.replication_channel": "probe",
+    "write.stored_segments": "positive",
+    "index.segments": "probe",
+    "index.segment_data": "probe",
+    "resource.initial": "positive",
+    "resource.create": "positive",
+    "resource.has": "positive",
+    "resource.duplicate": "positive",
+    "resource.describe": "positive",
+    "resource.update": "positive",
+    "resource.transfer_none": "negative",
+    "resource.drop": "positive",
+    "resource.gone": "positive",
+    "resource.unknown": "negative",
+    "acl.user_create": "positive",
+    "acl.user_list": "positive",
+    "acl.user_duplicate": "negative",
+    "acl.user_change": "positive",
+    "acl.password": "positive",
+    "acl.AddUserTags": "probe",
+    "acl.GetUserTags": "probe",
+    "acl.ListUsersWithTag": "probe",
+    "acl.DeleteUserTags": "probe",
+    "acl.role_create": "positive",
+    "acl.role_update": "positive",
+    "acl.role_exists": "positive",
+    "acl.grant_role": "positive",
+    "acl.user_verify": "positive",
+    "acl.anonymous_grant": "negative",
+    "acl.grant_legacy": "positive",
+    "acl.revoke_legacy": "positive",
+    "acl.grant": "positive",
+    "acl.role_verify": "positive",
+    "acl.group_create": "positive",
+    "acl.group_add": "positive",
+    "acl.group_list": "positive",
+    "acl.group_remove": "positive",
+    "acl.group_drop": "positive",
+    "rls.create": "probe",
+    "rls.update": "probe",
+    "rls.list": "probe",
+    "rls.set": "probe",
+    "rls.get": "probe",
+    "rls.principals": "probe",
+    "rls.unset": "probe",
+    "rls.drop": "probe",
+    "acl.backup": "probe",
+    "acl.revoke": "positive",
+    "acl.role_revoke": "positive",
+    "acl.role_drop": "positive",
+    "acl.user_drop": "positive",
+    "acl.user_final": "positive",
+    "acl.role_final": "positive",
+    "acl.restore_role": "positive",
+    "acl.restore_seen": "positive",
+    "acl.restore_cleanup": "positive",
+    "snapshot.new": "positive",
+    "snapshot.exists": "positive",
+    "snapshot.describe": "positive",
+    "snapshot.pin": "positive",
+    "snapshot.unpin": "positive",
+    "snapshot.restore": "positive",
+    "snapshot.wait": "positive",
+    "snapshot.load": "positive",
+    "snapshot.data": "positive",
+    "snapshot.cleanup": "positive",
+    "snapshot.jobs": "positive",
+    "snapshot.drop": "positive",
+    "snapshot.removed": "positive",
+    "external.jobs": "probe",
+    "external.progress_missing": "probe",
+    "external.refresh_regular": "negative",
+    "maintenance.compact": "positive",
+    "maintenance.plans": "positive",
+    "maintenance.state": "positive",
+    "maintenance.tasks": "positive",
+    "maintenance.release": "positive",
+    "maintenance.truncate": "positive",
+    "maintenance.load": "positive",
+    "maintenance.empty": "positive",
+    "maintenance.release_again": "positive",
+    "maintenance.drop_partition": "positive",
+    "maintenance.partition_gone": "positive",
+    "maintenance.drop_index": "positive",
+    "maintenance.drop_table": "positive",
+    "maintenance.done": "positive",
+    "file.add": "positive",
+    "file.verify": "positive",
+    "file.remove": "positive",
+    "file.gone": "positive",
+    "evolve.create": "positive",
+    "evolve.has": "positive",
+    "evolve.add_wire": "positive",
+    "evolve.add_verify": "positive",
+    "evolve.struct": "positive",
+    "evolve.function_add": "probe",
+    "evolve.legacy_add": "negative",
+    "evolve.legacy_drop": "negative",
+    "evolve.legacy_change": "negative",
+    "evolve.function_drop": "probe",
+    "evolve.remove": "positive",
+    "health.distance": "probe",
+    "health.manifest_missing": "probe",
+    "health.export_missing": "probe",
+    "expiry.create": "positive",
+    "expiry.insert": "positive",
+    "expiry.visible": "positive",
+    "expiry.expired": "positive",
+    "expiry.drop": "positive",
+    "bulk.create": "positive",
+    "namespace.CreateNamespace": "probe",
+    "namespace.HasNamespace": "probe",
+    "namespace.DescribeNamespace": "probe",
+    "namespace.ListNamespaces": "probe",
+    "namespace.GetNamespaceStats": "probe",
+    "namespace.DropNamespace": "probe",
+    "health.prewarm": "probe",
+    "health.prewarm_task": "probe",
+    "health.export_invalid": "probe",
+    "health.restore_invalid": "probe",
+    "bulk.submit": "positive",
+    "bulk.completed": "positive",
+    "bulk.get_ids": "positive",
+    "bulk.drop": "positive"
+  },
+  "rest_oracles": {
+    "aliases/alter": {
+      "expect": "success",
+      "code": 0
+    },
+    "aliases/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "aliases/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "aliases/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "aliases/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/add_function": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/add_function_field": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/alter_function": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/alter_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/compact": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/describe": {
+      "expect": "success",
+      "code": 0,
+      "expected": "RestCases"
+    },
+    "collections/describe/absent": {
+      "expect": "error",
+      "code": 100
+    },
+    "collections/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/drop/snapshot": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/drop_function": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/drop_function_field": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/drop_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/fields/add": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/fields/alter_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/fields/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/flush": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/get_compaction_state": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/get_load_state": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/get_stats": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "collections/has": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "collections/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "collections/load": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/load/snapshot": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/refresh_load": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/release": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/rename": {
+      "expect": "success",
+      "code": 0
+    },
+    "collections/struct_fields/add": {
+      "expect": "error",
+      "code": 1100
+    },
+    "collections/truncate": {
+      "expect": "success",
+      "code": 0
+    },
+    "common/run_analyzer": {
+      "expect": "success",
+      "code": 0,
+      "expected": 1
+    },
+    "databases/alter": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/alter_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/drop_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "databases/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "entities/advanced_search": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/delete": {
+      "expect": "success",
+      "code": 0
+    },
+    "entities/get": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1,
+        2
+      ]
+    },
+    "entities/hybrid_search": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/insert": {
+      "expect": "success",
+      "code": 0,
+      "expected": 2
+    },
+    "entities/insert/wrong_dimension": {
+      "expect": "error",
+      "code": 1804
+    },
+    "entities/query": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        2
+      ]
+    },
+    "entities/query/after_delete": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/query/after_rejections": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/query/after_upsert": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/query/exact_count": {
+      "expect": "success",
+      "code": 0,
+      "expected": 1
+    },
+    "entities/query/invalid_filter": {
+      "expect": "error",
+      "code": 1100
+    },
+    "entities/query/snapshot": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/search": {
+      "expect": "success",
+      "code": 0,
+      "expected": [
+        1
+      ]
+    },
+    "entities/search/wrong_dimension": {
+      "expect": "error",
+      "code": 1801
+    },
+    "entities/upsert": {
+      "expect": "success",
+      "code": 0,
+      "expected": 1
+    },
+    "file_resources/add": {
+      "expect": "error",
+      "code": 1802
+    },
+    "file_resources/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "file_resources/remove": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/alter_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/drop_properties": {
+      "expect": "success",
+      "code": 0
+    },
+    "indexes/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "jobs/external_collection/describe": {
+      "expect": "error",
+      "code": 1801
+    },
+    "jobs/external_collection/list": {
+      "expect": "rejection",
+      "code": 1100
+    },
+    "jobs/external_collection/refresh": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/abort": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/commit": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/create": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/describe": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/get_progress": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/import/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "jobs/snapshot/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "jobs/snapshot/export": {
+      "expect": "error",
+      "code": 1802
+    },
+    "jobs/snapshot/export/describe": {
+      "expect": "error",
+      "code": 1100
+    },
+    "jobs/snapshot/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "jobs/snapshot/restore_external": {
+      "expect": "error",
+      "code": 1802
+    },
+    "partitions/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "partitions/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "partitions/get_stats": {
+      "expect": "success",
+      "code": 0
+    },
+    "partitions/has": {
+      "expect": "success",
+      "code": 0
+    },
+    "partitions/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "partitions/load": {
+      "expect": "success",
+      "code": 0
+    },
+    "partitions/release": {
+      "expect": "success",
+      "code": 0
+    },
+    "privilege_groups/add_privileges_to_group": {
+      "expect": "success",
+      "code": 0
+    },
+    "privilege_groups/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "privilege_groups/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "privilege_groups/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "privilege_groups/remove_privileges_from_group": {
+      "expect": "success",
+      "code": 0
+    },
+    "quotacenter/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "resource_groups/alter": {
+      "expect": "success",
+      "code": 0
+    },
+    "resource_groups/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "resource_groups/describe": {
+      "expect": "success",
+      "code": null,
+      "expected": "test_pool"
+    },
+    "resource_groups/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "resource_groups/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "resource_groups/transfer_replica": {
+      "expect": "error",
+      "code": 100
+    },
+    "roles/alter": {
+      "expect": "success",
+      "code": 0
+    },
+    "roles/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "roles/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "roles/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "roles/grant_privilege": {
+      "expect": "rejection",
+      "code": 1100
+    },
+    "roles/grant_privilege_v2": {
+      "expect": "rejection",
+      "code": 1100
+    },
+    "roles/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "roles/revoke_privilege": {
+      "expect": "rejection",
+      "code": 1100
+    },
+    "roles/revoke_privilege_v2": {
+      "expect": "rejection",
+      "code": 1100
+    },
+    "segments/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/list": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/pin": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/restore": {
+      "expect": "success",
+      "code": 0
+    },
+    "snapshots/unpin": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/create": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/describe": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/drop": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/grant_role": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/list": {
+      "expect": "success",
+      "code": 0,
+      "expected": true
+    },
+    "users/revoke_role": {
+      "expect": "success",
+      "code": 0
+    },
+    "users/update_password": {
+      "expect": "success",
+      "code": 0
+    },
+    "v1/vector/collections": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/collections/create": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/collections/describe": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/collections/drop": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/delete": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/get": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/insert": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/query": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/search": {
+      "expect": "success",
+      "code": 200
+    },
+    "v1/vector/upsert": {
+      "expect": "error",
+      "code": 1100
+    }
+  },
+  "sdk_versions": {
+    "node": "3.0.13",
+    "go": "3.0.1",
+    "java": "3.0.15",
+    "async_python": "3.0.7"
+  },
+  "auth": {
+    "rest.anonymous": [
+      401,
+      1800
+    ],
+    "rest.root": [
+      200,
+      0
+    ],
+    "create.AuthRead": null,
+    "seed.AuthRead": 1,
+    "create.AuthOther": null,
+    "seed.AuthOther": 1,
+    "grpc.anonymous": "UNAUTHENTICATED",
+    "grpc.root": [
+      7
+    ],
+    "create.reader": null,
+    "create.other": null,
+    "grant.before": "PERMISSION_DENIED",
+    "role.create": null,
+    "role.give": null,
+    "grant.emptyrole": "PERMISSION_DENIED",
+    "grant.query": null,
+    "grant.read": [
+      7
+    ],
+    "grant.other_table": "PERMISSION_DENIED",
+    "grant.other_user": "PERMISSION_DENIED",
+    "grant.delete": "PERMISSION_DENIED",
+    "grant.preserved": [
+      7
+    ],
+    "grant.revoke": null,
+    "grant.revoked": "PERMISSION_DENIED",
+    "grant.reissue": null,
+    "grant.again": [
+      7
+    ],
+    "role.remove": null,
+    "role.revoked": "PERMISSION_DENIED",
+    "root.final": [
+      7
+    ]
+  },
+  "installation": [
+    "short",
+    "payload_damage",
+    "appended",
+    "bad_stream",
+    "wrong_digest",
+    "unknown_mode",
+    "overlap",
+    "synthetic_install",
+    "archive_itself",
+    "corrupt_package_on_repeat",
+    "mode_0o0",
+    "mode_0o500",
+    "mode_0o600",
+    "mode_0o755",
+    "mode_0o777",
+    "mode_0o770",
+    "mode_0o707",
+    "mode_0o4700",
+    "mode_0o2700",
+    "mode_0o1700",
+    "unsafe_parent",
+    "unsafe_parent_new_target",
+    "hardlink",
+    "symlink",
+    "directory_symlink",
+    "ancestor_symlink",
+    "dangling_link",
+    "fifo",
+    "directory",
+    "user_file",
+    "same_package_race",
+    "other_package",
+    "different_packages_race",
+    "no_temp_files",
+    "truncation_before_install",
+    "real_install",
+    "real_repeat_identical_inode_times_hash",
+    "real_single_byte_target_corruption"
+  ],
+  "rpcexternal": [
+    "RefreshExternalCollection",
+    "GetRefreshExternalCollectionProgress",
+    "ListRefreshExternalCollectionJobs",
+    "BatchUpdateManifest"
+  ],
+  "stream": [
+    "CreateReplicateStream"
+  ],
+  "rpcmore": [
+    "AddCollectionFunction",
+    "AlterCollectionFunction",
+    "CalcDistance",
+    "CreateReplicateStream",
+    "CreateRowPolicy",
+    "DeleteRLSPrincipalTags",
+    "DescribeSegmentIndexData",
+    "DropCollectionFunction",
+    "DropRowPolicy",
+    "GetRLSPrincipalTags",
+    "ListIndexedSegment",
+    "ListRLSPrincipals",
+    "ListRowPolicies",
+    "LoadBalance",
+    "ReplicateMessage",
+    "SetRLSPrincipalTags",
+    "TransferNode",
+    "TransferReplica",
+    "UpdateRowPolicy"
+  ],
+  "fixed_rejections": [
+    "AddCollectionFunction",
+    "CalcDistance",
+    "CreateRowPolicy",
+    "DeleteRLSPrincipalTags",
+    "DescribeSegmentIndexData",
+    "DropCollectionFunction",
+    "DropRowPolicy",
+    "GetRLSPrincipalTags",
+    "ListIndexedSegment",
+    "ListRLSPrincipals",
+    "ListRowPolicies",
+    "ReplicateMessage",
+    "SetRLSPrincipalTags",
+    "UpdateRowPolicy"
+  ],
+  "lingua": [
+    "Start, default and explicit Whatlang without a download PASS",
+    "truncated rejected, service still alive, no cache published PASS",
+    "corrupt rejected, service still alive, no cache published PASS",
+    "Concurrent first use fetched one verified 93229056 byte model",
+    "Lingua string and object token equivalence PASS",
+    "Offline reopen without another request PASS",
+    "Damaged cache replaced after verified re-download, data and tokens intact PASS"
+  ],
+  "patched_http_v2": "0b8399a2dd2e93f48b0835a92706ab09f9f783c349d57eb845f3aadf8e2eabee",
+  "source_files": {
+    "internal/distributed/proxy/httpserver/constant.go": "f46772e49c369530abc688b03977743ca3b970d13c46a0700d1cfdf9b5ae2b36",
+    "internal/distributed/proxy/httpserver/handler_v1.go": "6499a03defc6ea8938fe91b8910f4e60182b9a64b7b45bfce90c9b24a3ee9a04",
+    "internal/distributed/proxy/httpserver/handler_v2.go": "b03e249066022fb1036e725cc5ff6212462b77084c7af882dd2523fbd7c9e923",
+    "internal/distributed/streaming/replicate_service.go": "356adb34fbf45bb97ac5bd3abec03e8dd58a62a879ff069566088b4a53a8edf9",
+    "internal/proxy/ddl/function_task.go": "c94c1c2f7d30eb05a7ecfded4eede11866d272756770452d3ae6aba35cd55690",
+    "internal/proxy/impl.go": "9f716482e73a4228de3466be8b4b84a41b519c59eada00b115198bd1fac94743",
+    "internal/proxy/replicate/replicate_stream_server.go": "f156bdb27f7248a82b05a5fcace03d1d876f08de0811e013083227d3264aa00f",
+    "internal/querycoordv2/ddl_callbacks_alter_load_info_transfer_replica.go": "ec305d94e9782b0708e5fdf992dab7a2b78e2d4f5f2c9884ab945eb1e2337e92",
+    "internal/querycoordv2/handlers.go": "f6304fd8417f54aa7c5d6b37c94aa67556a47ea6fcb0904cf45160d4bb4b2f03",
+    "internal/querycoordv2/meta/resource_manager.go": "f427829d1a2d4a89c2e467c3724ac0542a831faf36aca3dbd6c4a98889b84359",
+    "internal/querycoordv2/services.go": "d8bfdc0aa3cb11585912df7d799e033223c85db87be6e98c2b9107300abe9c12",
+    "internal/streamingnode/server/wal/interceptors/replicate/replicates/impl.go": "10d6b9360757dc08b62e093bc867789eee7813d9762a305334c044e278b1825a",
+    "internal/util/function/validator/alter_whitelist.go": "616f040c8e918eec6bffa2206ba58c98caddfcb4d75e9ffd90d38c92bb28be24"
+  }
+}

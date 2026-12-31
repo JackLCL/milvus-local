@@ -1,0 +1,45 @@
+package assignment
+
+import (
+	"context"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/milvus-io/milvus/pkg/v3/mlog"
+)
+
+func TestLocalDrainReconnect(t *testing.T) {
+	if localDraining.Load() {
+		t.Fatal("a running process must not start in drain mode")
+	}
+	defer localDraining.Store(false)
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		c := &AssignmentServiceImpl{ctx: ctx, logger: mlog.With()}
+		adc := &assignmentDiscoverClient{exitCh: make(chan struct{})}
+		close(adc.exitCh)
+		start := time.Now()
+		if err := c.waitUntilUnavailable(adc); err != nil || time.Since(start) != 0 {
+			t.Fatalf("active reconnect changed, elapsed %s, err %v", time.Since(start), err)
+		}
+		BeginLocalDrain()
+		if err := c.waitUntilUnavailable(adc); err != nil || time.Since(start) != 50*time.Millisecond {
+			t.Fatalf("unexpected shutdown retry, elapsed %s, err %v", time.Since(start), err)
+		}
+		result := make(chan error, 1)
+		go func() { result <- c.waitUntilUnavailable(adc) }()
+		synctest.Wait()
+		select {
+		case <-result:
+			t.Fatal("draining stream retried without a wait")
+		default:
+		}
+		then := time.Now()
+		cancel()
+		if err := <-result; err != context.Canceled || time.Since(then) != 0 {
+			t.Fatalf("shutdown cancellation delayed, elapsed %s, err %v", time.Since(then), err)
+		}
+	})
+}

@@ -1,0 +1,55 @@
+package server
+
+import (
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/milvus-io/milvus/internal/streamingnode/server/walmanager"
+)
+
+type localClosingWAL struct {
+	walmanager.Manager
+	closeCalls atomic.Int64
+	entered    chan struct{}
+	flush      chan struct{}
+}
+
+func (w *localClosingWAL) Close() {
+	if w.closeCalls.Add(1) == 1 {
+		close(w.entered)
+	}
+	<-w.flush
+}
+
+func TestLocalWALDrainJoinsExactlyOnce(t *testing.T) {
+	w := &localClosingWAL{entered: make(chan struct{}), flush: make(chan struct{})}
+	s := &Server{walManager: w}
+	var group sync.WaitGroup
+	var early atomic.Bool
+	for range 32 {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			s.DrainLocalWAL()
+			select {
+			case <-w.flush:
+			default:
+				early.Store(true)
+			}
+		}()
+	}
+	select {
+	case <-w.entered:
+	case <-time.After(5 * time.Second):
+		close(w.flush)
+		t.Fatal("WAL not closed")
+	}
+	close(w.flush)
+	group.Wait()
+	s.DrainLocalWAL()
+	if n := w.closeCalls.Load(); n != 1 || early.Load() {
+		t.Errorf("close calls=%d early=%t", n, early.Load())
+	}
+}

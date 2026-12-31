@@ -1,0 +1,62 @@
+package interceptors_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/milvus-io/milvus/internal/streamingnode/server/wal/interceptors"
+)
+
+type localNoWait struct {
+	interceptors.Interceptor
+}
+
+func (localNoWait) Close() {}
+
+type localGate struct {
+	localNoWait
+	calls chan chan struct{}
+}
+
+func (g localGate) Ready() <-chan struct{} {
+	done := make(chan struct{})
+	g.calls <- done
+	return done
+}
+
+func TestLocalOnlyChainsWithoutReadinessShareSignal(t *testing.T) {
+	chain := interceptors.NewChainedInterceptor(localNoWait{}, localNoWait{})
+	defer chain.Close()
+	done := chain.Ready()
+	select {
+	case <-done:
+	default:
+		t.Fatal("chain has no barriers")
+	}
+	if done != chain.Ready() {
+		t.Fatal("expected a shared readiness signal")
+	}
+	barrier := localGate{calls: make(chan chan struct{}, 1)}
+	gated := interceptors.NewChainedInterceptor(localNoWait{}, barrier)
+	defer gated.Close()
+	for i := 0; i < 2; i++ {
+		ready := gated.Ready()
+		var gate chan struct{}
+		select {
+		case gate = <-barrier.calls:
+		case <-time.After(2 * time.Second):
+			t.Fatal("barrier skipped")
+		}
+		select {
+		case <-ready:
+			t.Fatal("released before barrier")
+		default:
+		}
+		close(gate)
+		select {
+		case <-ready:
+		case <-time.After(2 * time.Second):
+			t.Fatal("readiness timeout")
+		}
+	}
+}

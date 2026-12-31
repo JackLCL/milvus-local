@@ -1,0 +1,155 @@
+--- a/pkg/util/hardware/container_linux.go
++++ b/pkg/util/hardware/container_linux.go
+@@ -13,6 +13,10 @@
+ 
+ import (
+ 	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"sync"
+ 
+ 	"github.com/containerd/cgroups/v3"
+ 	"github.com/containerd/cgroups/v3/cgroup1"
+@@ -71,6 +75,9 @@
+ 		return uint64(memValue), nil
+ 	}
+ 
++	if limit, ok := readLocalCgroupLimit(localCgroupLimitPath()); ok {
++		return limit, nil
++	}
+ 	var limit uint64
+ 	// if cgroupv2 is enabled
+ 	if cgroups.Mode() == cgroups.Unified {
+@@ -117,3 +124,39 @@
+ 	_, err := os.Stat(path)
+ 	return !os.IsNotExist(err)
+ }
++
++// Cache only the controller location, never the limit. Use the same hierarchy
++// and root as the two existing Stat paths (containerd/cgroups v3.0.3).
++var localCgroupLimitPath = sync.OnceValue(func() string {
++	if cgroups.Mode() == cgroups.Unified {
++		return "/sys/fs/cgroup/memory.max"
++	}
++	controllers, err := cgroup1.Default()
++	if err == nil {
++		for _, c := range controllers {
++			if c.Name() == cgroup1.Memory {
++				if p, ok := c.(interface{ Path(string) string }); ok {
++					return filepath.Join(p.Path("/"), "memory.limit_in_bytes")
++				}
++			}
++		}
++	}
++	return ""
++})
++
++// A bad or missing counter uses the full original Stat path and error policy.
++func readLocalCgroupLimit(path string) (uint64, bool) {
++	if path == "" {
++		return 0, false
++	}
++	data, err := os.ReadFile(path)
++	if err != nil {
++		return 0, false
++	}
++	value := strings.TrimSpace(string(data))
++	if value == "max" && filepath.Base(path) == "memory.max" {
++		return ^uint64(0), true
++	}
++	v, err := strconv.ParseUint(value, 10, 64)
++	return v, err == nil
++}
+--- a/pkg/config/file_source.go
++++ b/pkg/config/file_source.go
+@@ -17,7 +17,9 @@
+ package config
+ 
+ import (
++	"bytes"
+ 	"context"
++	"maps"
+ 	"os"
+ 	"path/filepath"
+ 	"sync"
+@@ -28,11 +30,19 @@
+ 
+ 	"github.com/milvus-io/milvus/pkg/v3/mlog"
+ )
++
++// Local reuses only the parse result of a byte-identical YAML file. Keep
++// cache entries immutable and always replay the original publication path.
++type localYAMLFile struct {
++	data []byte
++	flat map[string]string
++}
+ 
+ type FileSource struct {
+ 	sync.RWMutex
+ 	files   []string
+ 	configs map[string]string
++	parsed  map[string]localYAMLFile
+ 
+ 	updateMu        sync.Mutex
+ 	configRefresher *refresher
+@@ -112,6 +122,7 @@
+ 	fs.Lock()
+ 	defer fs.Unlock()
+ 	fs.files = opts.FileInfo.Files
++	fs.parsed = nil
+ }
+ 
+ func (fs *FileSource) loadFromFile() error {
+@@ -120,8 +131,12 @@
+ 
+ 	fs.RLock()
+ 	configFiles = fs.files
+-	fs.RUnlock()
+-
++	previous := fs.parsed
++	fs.RUnlock()
++
++	const cacheBudget = 256 << 10
++	remaining := cacheBudget
++	next := make(map[string]localYAMLFile)
+ 	notExistsNum := 0
+ 	for _, configFile := range configFiles {
+ 		if _, err := os.Stat(configFile); err != nil {
+@@ -142,19 +157,29 @@
+ 			return errors.Wrapf(err, "Read config failed: %s", configFile)
+ 		}
+ 
+-		var config map[string]interface{}
+-		err = yaml.Unmarshal(data, &config)
+-		if err != nil {
+-			return errors.Wrapf(err, "unmarshal yaml file %s failed", configFile)
+-		}
+-
+-		flattenAndMergeMap("", config, newConfig)
++		file, ok := previous[configFile]
++		if !ok || !bytes.Equal(file.data, data) {
++			var config map[string]interface{}
++			if err = yaml.Unmarshal(data, &config); err != nil {
++				return errors.Wrapf(err, "unmarshal yaml file %s failed", configFile)
++			}
++			file = localYAMLFile{data: data, flat: make(map[string]string)}
++			flattenAndMergeMap("", config, file.flat)
++		}
++		maps.Copy(newConfig, file.flat)
++		if len(data) <= remaining {
++			next[configFile] = file
++			remaining -= len(data)
++		}
+ 	}
+ 	// not allow all config files missing, return error for this case
+ 	if notExistsNum == len(configFiles) {
+ 		return errors.Wrapf(ErrAllConfigFilesNotExist, "files: %v", configFiles)
+ 	}
+ 
++	fs.Lock()
++	fs.parsed = next
++	fs.Unlock()
+ 	return fs.update(newConfig)
+ }
+ 

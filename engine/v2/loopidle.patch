@@ -1,0 +1,47 @@
+--- a/.woodpecker/common/minio/minio_client_helper.go
++++ b/.woodpecker/common/minio/minio_client_helper.go
+@@ -24,6 +24,7 @@
+ 	"strings"
+ 	"time"
+ 
++	"github.com/milvus-io/milvus/cmd/local/storage/loopidle"
+ 	"github.com/minio/minio-go/v7"
+ 	"github.com/minio/minio-go/v7/pkg/credentials"
+ 	"go.uber.org/zap"
+@@ -134,7 +135,17 @@
+ 		Secure:       cfg.Minio.UseSSL,
+ 		Region:       cfg.Minio.Region,
+ 	}
+-	minIOClient, err := newMinioFn(fmt.Sprintf("%s:%d", cfg.Minio.Address, cfg.Minio.Port), minioOpts)
++	endpoint := fmt.Sprintf("%s:%d", cfg.Minio.Address, cfg.Minio.Port)
++	if matchedDefault && cfg.Minio.Address == "127.0.0.1" && !cfg.Minio.UseSSL {
++		// Minio would create exactly this transport when the option is nil.
++		tr, err := minio.DefaultTransport(minioOpts.Secure)
++		if err != nil {
++			return nil, err
++		}
++		minioOpts.Transport = tr
++		loopidle.Track(endpoint, tr)
++	}
++	minIOClient, err := newMinioFn(endpoint, minioOpts)
+ 	// options nil or invalid formatted endpoint, don't need to retry
+ 	if err != nil {
+ 		return nil, err
+--- a/pkg/objectstorage/util.go
++++ b/pkg/objectstorage/util.go
+@@ -23,6 +23,7 @@
+ 	"golang.org/x/oauth2/google"
+ 	"google.golang.org/api/option"
+ 
++	"github.com/milvus-io/milvus/cmd/local/storage/loopidle"
+ 	"github.com/milvus-io/milvus/pkg/v3/mlog"
+ 	"github.com/milvus-io/milvus/pkg/v3/objectstorage/aliyun"
+ 	"github.com/milvus-io/milvus/pkg/v3/objectstorage/gcp"
+@@ -258,6 +259,7 @@
+ 		tr.CloseIdleConnections()
+ 		return nil, nil, err
+ 	}
++	loopidle.Track(c.Address, tr)
+ 	return client, tr, nil
+ }
+ 

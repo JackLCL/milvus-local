@@ -1,0 +1,80 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestLocalRefreshContentsAndPrecedence(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a.yaml"), filepath.Join(dir, "b.yml")
+	write := func(name, value string) {
+		t.Helper()
+		require.NoError(t, os.WriteFile(name, []byte(value), 0600))
+		// Equal mtimes and equal byte lengths must not hide updates.
+		require.NoError(t, os.Chtimes(name, time.Unix(1234, 0), time.Unix(1234, 0)))
+	}
+	write(a, "value: 1\nlist: [1, 2]\n")
+	write(b, "value: 2\n")
+	f := NewFileSource(&FileInfo{Files: []string{a, b}, RefreshInterval: time.Hour})
+	defer f.Close()
+	read := func(v string) {
+		t.Helper()
+		m, err := f.GetConfigurations()
+		require.NoError(t, err)
+		require.Equal(t, v, m["value"])
+		require.Equal(t, "1,2", m["list"])
+		m["list"] = "caller"
+	}
+	read("2")
+	read("2")
+	write(b, "value: 3\n")
+	read("3")
+	write(b, "[")
+	require.Error(t, f.loadFromFile())
+	s, err := f.GetConfigurationByKey("value")
+	require.NoError(t, err)
+	require.Equal(t, "3", s)
+	require.NoError(t, os.Remove(b))
+	read("1")
+	write(b, "value: 4\n")
+	read("4")
+	f.UpdateOptions(Options{FileInfo: &FileInfo{Files: []string{b, a}}})
+	read("1")
+	write(a, "value: 9\nlist: [1, 2]\n#"+strings.Repeat("x", 256<<10))
+	read("9")
+	f.RLock()
+	_, retained := f.parsed[a]
+	f.RUnlock()
+	require.False(t, retained)
+	require.NoError(t, os.Remove(a))
+	require.NoError(t, os.Remove(b))
+	require.Error(t, f.loadFromFile())
+}
+
+func TestLocalParallelRefresh(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "conf.yml")
+	require.NoError(t, os.WriteFile(path, []byte("value: 4\n"), 0600))
+	f := NewFileSource(&FileInfo{Files: []string{path}, RefreshInterval: time.Hour})
+	defer f.Close()
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for range 25 {
+				if err := f.loadFromFile(); err != nil {
+					t.Error(err)
+				}
+				if v, err := f.GetConfigurationByKey("value"); v != "4" || err != nil {
+					t.Errorf("value=%s err=%v", v, err)
+				}
+			}
+		})
+	}
+	wg.Wait()
+}

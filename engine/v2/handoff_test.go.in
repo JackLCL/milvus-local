@@ -1,0 +1,151 @@
+package localhandoff
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+)
+
+const before = "127.0.0.1:31111"
+const after = "127.0.0.1:32222"
+
+func setup(t *testing.T) (int, string) {
+	t.Helper()
+	current.Store(nil)
+	t.Cleanup(func() { current.Store(nil) })
+	base := t.TempDir()
+	for name, d := range map[string]string{
+		"MILVUS_RUN_DIR": "run", "MILVUS_LOCAL_OBJECTS": "objects", "ETCD_DATA_DIR": "etcd",
+	} {
+		path := filepath.Join(base, d)
+		t.Setenv(name, path)
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, value := range map[string]string{
+		"MINIO_ACCESSKEYID": strings.Repeat("a", 20), "MILVUS_LOCAL_OWNER": strings.Repeat("x", 32),
+		"ETCD_USE_EMBED": "true", "MINIO_ADDRESS": "127.0.0.1", "MQ_TYPE": "woodpecker",
+		"WOODPECKER_STORAGE_TYPE": "minio", "COMMON_STORAGETYPE": "remote", "STREAMINGNODE_PORT": "31111",
+	} {
+		t.Setenv(name, value)
+	}
+	path := filepath.Join(base, "run", "live.lock")
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { f.Close() })
+	fd := int(f.Fd())
+	if err := syscall.Flock(fd, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	if Closed(1, before, 2, after, 2) {
+		t.Fatal("uninitialized")
+	}
+	v := acquire(fd)
+	if v == nil || v.valid {
+		t.Fatal("first start should have no receipt")
+	}
+	current.Store(v)
+	return fd, v.path
+}
+
+func TestLocalClosedProof(t *testing.T) {
+	fd, path := setup(t)
+	End(1)
+	if st, err := os.Stat(path); err != nil || st.Size() != 32 || st.Mode().Perm() != 0600 {
+		t.Fatal("bad receipt", err)
+	}
+	t.Setenv("STREAMINGNODE_PORT", "32222")
+	current.Store(acquire(fd))
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("not consumed")
+	}
+	if !Closed(1, before, 2, after, 2) {
+		t.Fatal("normal handoff not recognized")
+	}
+	if Closed(1, after, 2, after, 2) || Closed(1, before, 1, after, 1) || Closed(1, before, 3, after, 3) ||
+		Closed(2, before, 3, after, 3) || Closed(1, before, 2, after, 1) || Closed(1, before, 2, before, 2) ||
+		Closed(0, before, 1, after, 1) {
+		t.Fatal("unrelated session accepted")
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if !Closed(1, before, 2, after, 2) {
+				t.Error("parallel checks must agree")
+			}
+		}()
+	}
+	wg.Wait()
+	// Simulate a crash without End. No stale proof can be reused.
+	current.Store(acquire(fd))
+	if Closed(1, before, 2, after, 2) {
+		t.Fatal("receipt reused after crash")
+	}
+}
+
+func TestLocalFailClosed(t *testing.T) {
+	for _, kind := range []string{"torn", "invalid", "instance", "link", "foreign", "contended", "external", "replaced", "insecure", "missing", "badid"} {
+		t.Run(kind, func(t *testing.T) {
+			fd, path := setup(t)
+			if kind == "badid" {
+				End(0)
+			} else {
+				End(1)
+			}
+			t.Setenv("STREAMINGNODE_PORT", "32222")
+			require := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			switch kind {
+			case "torn":
+				require(os.Truncate(path, 31))
+			case "invalid":
+				require(os.WriteFile(path, make([]byte, 32), 0600))
+			case "instance":
+				t.Setenv("MINIO_ACCESSKEYID", strings.Repeat("b", 20))
+			case "external":
+				t.Setenv("ETCD_USE_EMBED", "false")
+			case "replaced":
+				obj := os.Getenv("MILVUS_LOCAL_OBJECTS")
+				require(os.Rename(obj, obj+"-old"))
+				require(os.Mkdir(obj, 0700))
+			case "missing":
+				require(os.Remove(path))
+			case "insecure":
+				require(os.Chmod(path, 0644))
+			case "link":
+				require(os.Rename(path, path+".copy"))
+				require(os.Symlink(path+".copy", path))
+			case "foreign", "contended":
+				another := path
+				if kind == "contended" {
+					another = filepath.Join(filepath.Dir(path), "live.lock")
+				}
+				f, err := os.Open(another)
+				require(err)
+				defer f.Close()
+				fd = int(f.Fd())
+			}
+			current.Store(acquire(fd))
+			if Closed(1, before, 2, after, 2) {
+				t.Fatal("unverified handoff")
+			}
+			if kind == "link" {
+				if st, err := os.Lstat(path); err != nil || st.Mode()&os.ModeSymlink == 0 {
+					t.Fatal("touched symlink")
+				}
+			}
+		})
+	}
+}

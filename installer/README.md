@@ -1,0 +1,56 @@
+# One-command install and start
+
+On Linux x86-64, build the package first, then run these from the repository root.
+
+```bash
+python3 -B installer/generate.py
+python3 -IBS installer/test.py
+```
+
+Generation checks the hashes and lengths of `out/milvus.run` and `out/milvus`
+against `release.json` and `manifest.json`. It writes `out/install.sh` with the
+package and installed binary checksums pinned. Regenerate after each build.
+The test uses temporary homes, ephemeral ports, an isolated HTTP server and
+a locally generated HTTPS test certificate. It needs Python 3.8+, Bash,
+coreutils, curl and OpenSSL. No existing service or account is required.
+
+## Local release directory
+
+```bash
+bash out/install.sh --json
+```
+
+The installer uses the sibling `milvus-local-v3.0.8-local.2-linux-amd64.run`.
+Builds also keep the short local name `milvus.run` as a hard link. Local
+directories with only the short name still work. A different local release
+directory can be passed with `--source /absolute/path/to/release`.
+
+## HTTPS release
+
+Publish the trusted generated script alongside its matching versioned
+`.run` file. The installer uses the exact filename from `release.json`.
+Set the default download directory at generation time for a short piped command.
+
+```bash
+python3 -B installer/generate.py --base-url https://downloads.example.org/v3.0.8-local.2
+```
+
+From a client, replace the example host with your trusted release host.
+
+```bash
+curl -qfsSL --proto '=https' --proto-redir '=https' https://downloads.example.org/v3.0.8-local.2/install.sh | bash -s -- --json
+```
+
+A trusted local script can instead download from a mirror with
+`bash out/install.sh --source https://mirror.example.org/v3.0.8-local.2 --json`.
+HTTP is restricted to literal loopback addresses for local testing.
+The package hash protects downloads against changes relative to the script.
+Always obtain the script itself from a trusted source.
+
+## Behavior
+
+An exact, user-owned, private executable is reused without a download. The
+installer refuses conflicting files, symlinks and writable shared directories.
+It never updates shell profiles. Run `~/.local/bin/milvus status --json` and
+`~/.local/bin/milvus stop --json` to inspect or stop the service. The default
+data home is `~/.milvus`. Omit `--json` for human-readable output.

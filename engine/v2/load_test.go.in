@@ -1,0 +1,44 @@
+package meta
+
+import (
+	"sync"
+	"testing"
+)
+
+func TestLocalHintsCoalesce(t *testing.T) {
+	var missing *DistributionManager
+	for _, dm := range []*DistributionManager{missing, {}} {
+		dm.WakeLocalDispatch()
+		dm.WakeLocalDistribution()
+		if dm.LocalDispatch() != nil || dm.LocalDistribution() != nil {
+			t.Fatal("unexpected control channel")
+		}
+	}
+	dm := NewDistributionManager(nil)
+	other := NewDistributionManager(nil)
+	var g sync.WaitGroup
+	for range 32 {
+		g.Add(1)
+		go func() {
+			defer g.Done()
+			for range 1024 {
+				dm.WakeLocalDispatch()
+				dm.WakeLocalDistribution()
+			}
+		}()
+	}
+	g.Wait()
+	if len(other.LocalDispatch())+len(other.LocalDistribution()) != 0 {
+		t.Fatal("signals leaked to another manager")
+	}
+	for _, ch := range []<-chan struct{}{dm.LocalDispatch(), dm.LocalDistribution()} {
+		if len(ch) != 1 {
+			t.Fatal("expected exactly one pending signal")
+		}
+		<-ch
+	}
+	dm.WakeLocalDispatch()
+	if len(dm.LocalDistribution()) != 0 || len(dm.LocalDispatch()) != 1 {
+		t.Fatal("incorrect wakeup")
+	}
+}

@@ -1,0 +1,26 @@
+package hardware
+
+import (
+	"os"
+
+	"golang.org/x/sys/unix"
+)
+
+// Native Linux procfs derives MemTotal from the same page count as sysinfo.
+// The caller still reads the live cgroup limit. Use gopsutil for redirected
+// and userspace procfs, and for restricted or unexpected kernel responses.
+func localPhysicalBytes() (uint64, bool) {
+	if os.Getenv("HOST_PROC") != "" {
+		return 0, false
+	}
+	var fs unix.Statfs_t
+	if unix.Statfs("/proc/meminfo", &fs) != nil || fs.Type != unix.PROC_SUPER_MAGIC {
+		return 0, false
+	}
+	var s unix.Sysinfo_t
+	if unix.Sysinfo(&s) != nil || s.Unit == 0 || s.Totalram == 0 || s.Totalram > ^uint64(0)/uint64(s.Unit) {
+		return 0, false
+	}
+	n := s.Totalram * uint64(s.Unit)
+	return n, n%1024 == 0
+}

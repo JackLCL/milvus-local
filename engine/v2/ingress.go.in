@@ -1,0 +1,86 @@
+// Package localdrain keeps Local's coordinator available to requests that
+// entered the shared HTTP and gRPC port before the shutdown signal.
+package localdrain
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"sync/atomic"
+)
+
+// One process owns one standalone roles lifecycle. The management listener
+// and internal RPCs must remain usable while user requests are draining.
+var (
+	External  gate
+	coordGone atomic.Bool
+)
+
+func CoordinatorStopped()   { coordGone.Store(true) }
+func CoordinatorGone() bool { return coordGone.Load() }
+
+type gate struct {
+	mu     sync.Mutex
+	active int
+	done   chan struct{}
+}
+
+func (g *gate) enter() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.done != nil {
+		return false
+	}
+	g.active++
+	return true
+}
+
+func (g *gate) leave() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.active--
+	if g.done != nil && g.active == 0 {
+		close(g.done)
+	}
+}
+
+// Wrap runs inside h2c so each individual stream is accounted for, including
+// new requests on existing persistent connections. Never hold mu during I/O.
+func (g *gate) Wrap(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !g.enter() {
+			// gRPC maps HTTP 503 to Unavailable. No request reached Milvus.
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"code":2,"message":"Milvus Local is stopping"}`))
+			return
+		}
+		defer g.leave()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Drain permanently stops admission. A long-running client can use the
+// existing grace period but cannot keep Local alive indefinitely. Timeout
+// does not cancel an operation or signal successful completion to a client.
+func (g *gate) Drain(ctx context.Context) error {
+	g.mu.Lock()
+	if g.done == nil {
+		g.done = make(chan struct{})
+		if g.active == 0 {
+			close(g.done)
+		}
+	}
+	done := g.done
+	idle := g.active == 0
+	g.mu.Unlock()
+	if idle {
+		return nil
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}

@@ -1,0 +1,35 @@
+package ants_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/panjf2000/ants/v2"
+)
+
+// Exercise the documented lifecycle, including an immediate reboot after
+// all workers exited. Run against a new pool, never the package-global one.
+func TestLocalPoolCycles(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		p, err := ants.NewPool(3, ants.WithDisablePurge(disabled), ants.WithExpiryDuration(time.Millisecond))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer p.Release()
+		for round := 0; round < 300; round++ {
+			done := make(chan struct{}, 3)
+			for i := 0; i < 3; i++ {
+				if err := p.Submit(func() { done <- struct{}{} }); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := p.ReleaseTimeout(3 * time.Second); err != nil {
+				t.Fatalf("release %d: %v", round, err)
+			}
+			if len(done) != 3 || p.Running() != 0 {
+				t.Fatalf("round %d, completed %d, running %d", round, len(done), p.Running())
+			}
+			p.Reboot()
+		}
+	}
+}

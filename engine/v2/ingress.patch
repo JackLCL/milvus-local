@@ -1,0 +1,79 @@
+--- a/cmd/roles/roles.go
++++ b/cmd/roles/roles.go
+@@ -41,6 +41,7 @@
+ 	"github.com/milvus-io/milvus/internal/distributed/streaming"
+ 	"github.com/milvus-io/milvus/internal/http"
+ 	"github.com/milvus-io/milvus/internal/http/healthz"
++	"github.com/milvus-io/milvus/internal/localdrain"
+ 	"github.com/milvus-io/milvus/internal/storagev2"
+ 	"github.com/milvus-io/milvus/internal/streamingcoord/client/assignment"
+ 	"github.com/milvus-io/milvus/internal/util/adminauth"
+@@ -720,6 +721,15 @@
+ 
+ 	<-mr.closed
+ 
++	// The Local coordinator also allocates timestamps for outstanding
++	// writes. Allow those requests to finish while all roles are still up.
++	grace := paramtable.Get().ProxyGrpcServerCfg.GracefulStopTimeout.GetAsDuration(time.Second)
++	drainCtx, cancelDrain := context.WithTimeout(context.Background(), grace)
++	if err := localdrain.External.Drain(drainCtx); err != nil {
++		mlog.Warn(context.TODO(), "Local ingress drain exceeded the RPC grace period", mlog.Err(err))
++	}
++	cancelDrain()
++
+ 	// This Local process owns both ends of assignment discovery. The
+ 	// coordinator is about to close and cannot be replaced in this process.
+ 	assignment.BeginLocalDrain()
+@@ -737,7 +747,9 @@
+ 		mlog.Warn(context.TODO(), "stop processing")
+ 		if coord != nil {
+ 			mlog.Info(context.TODO(), "stop coord", mlog.Int("idx", idx), mlog.Any("coord", coord))
+-			coord.Stop()
++			if err := coord.Stop(); err == nil {
++				localdrain.CoordinatorStopped()
++			}
+ 		}
+ 	}
+ 	mlog.Info(context.TODO(), "All coordinators have stopped")
+--- a/internal/distributed/proxy/service.go
++++ b/internal/distributed/proxy/service.go
+@@ -53,6 +53,7 @@
+ 	"github.com/milvus-io/milvus/internal/distributed/streaming"
+ 	"github.com/milvus-io/milvus/internal/distributed/utils"
+ 	mhttp "github.com/milvus-io/milvus/internal/http"
++	"github.com/milvus-io/milvus/internal/localdrain"
+ 	"github.com/milvus-io/milvus/internal/proxy"
+ 	"github.com/milvus-io/milvus/internal/proxy/accesslog"
+ 	"github.com/milvus-io/milvus/internal/proxy/connection"
+@@ -261,7 +262,7 @@
+ 	http2Server := &http2.Server{}
+ 	Params := &proxy.Params.HTTPCfg
+ 	s.httpServer = &http.Server{
+-		Handler:           h2c.NewHandler(s.httpHandler(httpserver.DQLStreamingHTTPHandler(ginHandler)), http2Server),
++		Handler:           h2c.NewHandler(localdrain.External.Wrap(s.httpHandler(httpserver.DQLStreamingHTTPHandler(ginHandler))), http2Server),
+ 		ReadHeaderTimeout: Params.ReadHeaderTimeout.GetAsDurationByParse(),
+ 		ReadTimeout:       Params.ReadTimeout.GetAsDurationByParse(),
+ 		WriteTimeout:      Params.WriteTimeout.GetAsDurationByParse(),
+--- a/internal/util/idalloc/basic_allocator.go
++++ b/internal/util/idalloc/basic_allocator.go
+@@ -7,6 +7,7 @@
+ 	"github.com/cockroachdb/errors"
+ 
+ 	"github.com/milvus-io/milvus-proto/go-api/v3/commonpb"
++	"github.com/milvus-io/milvus/internal/localdrain"
+ 	"github.com/milvus-io/milvus/internal/types"
+ 	"github.com/milvus-io/milvus/pkg/v3/proto/rootcoordpb"
+ 	"github.com/milvus-io/milvus/pkg/v3/util/commonpbutil"
+@@ -80,6 +81,12 @@
+ }
+ 
+ func (ta *tsoAllocator) batchAllocate(ctx context.Context, count uint32) (uint64, int, error) {
++	// After the in-process coordinator has actually stopped, remote TSO
++	// retries cannot succeed. Do not hold each WAL acknowledgement lock
++	// for another RPC timeout. Never issue a synthetic timestamp.
++	if localdrain.CoordinatorGone() {
++		return 0, 0, merr.WrapErrServiceUnavailable("Local timestamp coordinator stopped")
++	}
+ 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+ 	defer cancel()
+ 	req := &rootcoordpb.AllocTimestampRequest{

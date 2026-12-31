@@ -1,0 +1,90 @@
+package httpserver
+
+import (
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+)
+
+const localMaxBodyHint = 1 << 20
+
+// ContentLength is an allocation hint, never an input limit. Keep reading
+// until EOF and return transport errors even after the advertised length.
+// The row converter may keep strings pointing into the result.
+func localRequestBody(r *http.Request) ([]byte, error) {
+	length := r.ContentLength
+	if length < 512 || length > localMaxBodyHint {
+		return io.ReadAll(r.Body)
+	}
+	// A large header alone should not reserve a MiB. Require a prefix of
+	// real data before committing the rest, and make just one final buffer.
+	hint := int(length) + 1
+	first := hint
+	if hint > 32<<10 {
+		first = hint / 8
+	}
+	body := make([]byte, 0, first)
+	for {
+		n, err := r.Body.Read(body[len(body):cap(body)])
+		body = body[:len(body)+n]
+		if err != nil {
+			if err == io.EOF {
+				err = nil
+			}
+			return body, err
+		}
+		if len(body) < cap(body) {
+			continue
+		}
+		if cap(body) == hint {
+			tail, err := io.ReadAll(r.Body)
+			return append(body, tail...), err
+		}
+		full := make([]byte, len(body), hint)
+		copy(full, body)
+		body = full
+	}
+}
+
+// Leave cache hits and JSON binding, including validator errors, to Gin.
+func localBindSearch(c *gin.Context, req *SearchReqV2) error {
+	value, _ := c.Get(gin.BodyBytesKey)
+	cached, _ := value.([]byte)
+	if cached == nil {
+		body, err := localRequestBody(c.Request)
+		if err != nil {
+			return err
+		}
+		c.Set(gin.BodyBytesKey, body)
+	}
+	return c.ShouldBindBodyWith(req, binding.JSON)
+}
+
+// Reserve space only for plausible flat arrays. The original unmarshaller
+// still parses and validates every coordinate, including nulls and overflow.
+func localFloatHint(raw string) []float32 {
+	if len(raw) < 128 || len(raw) > localMaxBodyHint || raw[0] != '[' || raw[len(raw)-1] != ']' {
+		return nil
+	}
+	n := strings.Count(raw, ",") + 1
+	if n > 32768 {
+		return nil
+	}
+	return make([]float32, 0, n)
+}
+
+// Small one-query requests have one flat numeric row. Seed the decoder
+// with empty backing storage, without using the requested schema dimension
+// to allocate memory or changing how malformed rows are validated.
+func localQueryHint(raw string) [][]float32 {
+	if len(raw) < 130 || len(raw) > localMaxBodyHint || !strings.HasPrefix(raw, "[[") || !strings.HasSuffix(raw, "]]") || strings.IndexByte(raw[2:], '[') >= 0 {
+		return nil
+	}
+	if row := localFloatHint(raw[1 : len(raw)-1]); row != nil {
+		return [][]float32{row}
+	}
+	return nil
+}

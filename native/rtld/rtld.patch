@@ -1,0 +1,190 @@
+--- a/elf/dl-load.h
++++ b/elf/dl-load.h
+@@ -76,7 +76,7 @@
+ struct loadcmd
+ {
+   ElfW(Addr) mapstart, mapend, dataend, allocend, mapalign;
+-  ElfW(Off) mapoff;
++  ElfW(Off) mapoff, filebase;
+   int prot;                             /* PROT_* bits.  */
+ };
+ 
+--- a/elf/dl-map-segments.h
++++ b/elf/dl-map-segments.h
+@@ -27,7 +27,7 @@
+ {
+   if (__glibc_likely (c->mapalign <= GLRO(dl_pagesize)))
+     return (ElfW(Addr)) __mmap ((void *) mappref, maplength, c->prot,
+-				MAP_COPY|MAP_FILE, fd, c->mapoff);
++				MAP_COPY|MAP_FILE, fd, c->filebase + c->mapoff);
+ 
+   /* If the segment alignment > the page size, allocate enough space to
+      ensure that the segment can be properly aligned.  */
+@@ -45,7 +45,7 @@
+   map_start_aligned = (ElfW(Addr)) __mmap ((void *) map_start_aligned,
+ 					   maplength, c->prot,
+ 					   MAP_COPY|MAP_FILE|MAP_FIXED,
+-					   fd, c->mapoff);
++					   fd, c->filebase + c->mapoff);
+   if (__glibc_unlikely ((void *) map_start_aligned == MAP_FAILED))
+     __munmap ((void *) map_start, maplen);
+   else
+@@ -140,7 +140,7 @@
+           && (__mmap ((void *) (l->l_addr + c->mapstart),
+                       c->mapend - c->mapstart, c->prot,
+                       MAP_FIXED|MAP_COPY|MAP_FILE,
+-                      fd, c->mapoff)
++                      fd, c->filebase + c->mapoff)
+               == MAP_FAILED))
+         return DL_MAP_SEGMENTS_ERROR_MAP_SEGMENT;
+ 
+--- a/elf/dl-load.c
++++ b/elf/dl-load.c
+@@ -51,6 +51,7 @@
+ struct filebuf
+ {
+   ssize_t len;
++  uint64_t base, size;   /* Private bundle offset and member length.  */
+ #if __WORDSIZE == 32
+ # define FILEBUF_SIZE 512
+ #else
+@@ -76,6 +77,7 @@
+ #include <dl-sysdep-open.h>
+ #include <dl-prop.h>
+ #include <not-cancel.h>
++#include "dl-local.h"
+ 
+ #include <endian.h>
+ #if BYTE_ORDER == BIG_ENDIAN
+@@ -971,6 +973,15 @@
+ 	  _dl_signal_error (errval, name, NULL, errstring);
+ 	}
+ 
++      /* A single inode contains many objects.  Give each slice its own
++         identity while preserving aliases and the link_map ABI.  Linux
++         dev_t values never use the full 64-bit all-ones value.  */
++      if (fbp->base != 0)
++        {
++          id.dev = (dev_t) -1;
++          id.ino = fbp->base;
++        }
++
+       /* Look again to see if the real name matched another already loaded.  */
+       for (l = GL(dl_ns)[nsid]._ns_loaded; l != NULL; l = l->l_next)
+ 	if (!l->l_removed && _dl_file_id_match_p (&l->l_file_id, &id))
+@@ -1059,7 +1070,7 @@
+     {
+       phdr = alloca (maplength);
+       if ((size_t) __pread64_nocancel (fd, (void *) phdr, maplength,
+-				       header->e_phoff) != maplength)
++				       fbp->base + header->e_phoff) != maplength)
+ 	{
+ 	  errstring = N_("cannot read file data");
+ 	  goto lose_errno;
+@@ -1127,6 +1138,7 @@
+ 	  if (powerof2 (ph->p_align) && ph->p_align > p_align_max)
+ 	    p_align_max = ph->p_align;
+ 	  c->mapoff = ALIGN_DOWN (ph->p_offset, GLRO(dl_pagesize));
++	  c->filebase = fbp->base;
+ 
+ 	  /* Determine whether there is a gap between the last segment
+ 	     and this one.  */
+@@ -1597,9 +1609,10 @@
+     }
+ #endif
+ 
++  fbp->base = fbp->size = 0;
+   if (fd == -1)
+-    /* Open the file.  We always open files read-only.  */
+-    fd = __open64_nocancel (name, O_RDONLY | O_CLOEXEC);
++    fd = local_path (name) ? local_open (name, fbp, mode)
++                           : __open64_nocancel (name, O_RDONLY | O_CLOEXEC);
+ 
+   if (fd != -1)
+     {
+@@ -1618,8 +1631,12 @@
+       /* Read in the header.  */
+       do
+ 	{
+-	  ssize_t retlen = __read_nocancel (fd, fbp->buf + fbp->len,
+-					    sizeof (fbp->buf) - fbp->len);
++	  size_t left = sizeof (fbp->buf) - fbp->len;
++          ssize_t retlen = fbp->base
++            ? __pread64_nocancel (fd, fbp->buf + fbp->len,
++                                  MIN (left, fbp->size - fbp->len),
++                                  fbp->base + fbp->len)
++            : __read_nocancel (fd, fbp->buf + fbp->len, left);
+ 	  if (retlen <= 0)
+ 	    break;
+ 	  fbp->len += retlen;
+@@ -1741,13 +1758,19 @@
+ 	}
+ 
+       maplength = ehdr->e_phnum * sizeof (ElfW(Phdr));
++      if (fbp->base && (ehdr->e_phnum > 512 || ehdr->e_phoff > fbp->size
++                        || maplength > fbp->size - ehdr->e_phoff))
++        {
++          errstring = N_("Invalid Milvus Local program header table");
++          goto lose;
++        }
+       if (ehdr->e_phoff + maplength <= (size_t) fbp->len)
+ 	phdr = (void *) (fbp->buf + ehdr->e_phoff);
+       else
+ 	{
+ 	  phdr = alloca (maplength);
+ 	  if ((size_t) __pread64_nocancel (fd, (void *) phdr, maplength,
+-					   ehdr->e_phoff) != maplength)
++					   fbp->base + ehdr->e_phoff) != maplength)
+ 	    {
+ 	    read_error:
+ 	      errval = errno;
+@@ -1755,6 +1778,15 @@
+ 	      goto lose;
+ 	    }
+ 	}
++
++      if (fbp->base)
++        for (ph = phdr; ph < &phdr[ehdr->e_phnum]; ++ph)
++          if (ph->p_offset > fbp->size || ph->p_filesz > fbp->size - ph->p_offset
++              || (ph->p_type == PT_LOAD && ph->p_filesz > ph->p_memsz))
++            {
++              errstring = N_("Invalid Milvus Local segment bounds");
++              goto lose;
++            }
+ 
+       if (__glibc_unlikely (elf_machine_reject_phdr_p
+ 			    (phdr, ehdr->e_phnum, fbp->buf, fbp->len,
+@@ -1786,7 +1818,7 @@
+ 		    abi_note = abi_note_malloced;
+ 		  }
+ 		if (__pread64_nocancel (fd, (void *) abi_note, size,
+-					ph->p_offset) != size)
++					fbp->base + ph->p_offset) != size)
+ 		  {
+ 		    free (abi_note_malloced);
+ 		    goto read_error;
+@@ -1818,6 +1850,12 @@
+ 		|| (GLRO(dl_osversion) && GLRO(dl_osversion) < osversion))
+ 	      {
+ 	      close_and_out:
++                if (fbp->base)
++                  {
++                    free (abi_note_malloced);
++                    errstring = N_("Incompatible Milvus Local object");
++                    goto lose;
++                  }
+ 		__close_nocancel (fd);
+ 		__set_errno (ENOENT);
+ 		fd = -1;
+@@ -1913,8 +1951,9 @@
+ 
+ 		  buf[buflen - namelen - 1] = '\0';
+ 
+-		  if (__stat64_time64 (buf, &st) != 0
+-		      || ! S_ISDIR (st.st_mode))
++		  if (local_path (buf) ? !local_dir (buf)
++                      : (__stat64_time64 (buf, &st) != 0
++                         || ! S_ISDIR (st.st_mode)))
+ 		    /* The directory does not exist or it is no directory.  */
+ 		    this_dir->status[cnt] = nonexisting;
+ 		  else

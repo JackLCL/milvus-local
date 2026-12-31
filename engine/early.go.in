@@ -1,0 +1,30 @@
+// Package early checks that the private engine was invoked by Local.
+// In v3.0.8 server dependencies may read config and contact etcd before main.
+// Keep this import independent of Milvus so it runs before those dependencies.
+package early
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+var version string // Linked by build.sh.
+
+func init() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Fprintln(os.Stdout, version)
+		os.Exit(0)
+	}
+	if len(os.Args) != 3 || os.Args[1] != "run" || os.Args[2] != "standalone" ||
+		os.Getenv("ETCD_USE_EMBED") != "true" || os.Getenv("MINIO_ADDRESS") != "127.0.0.1" {
+		fmt.Fprintln(os.Stderr, "Use the Milvus Local launcher to start the database")
+		os.Exit(2)
+	}
+	for _, name := range []string{"MILVUS_RUN_DIR", "MILVUSCONF", "LOCALSTORAGE_PATH", "MILVUS_LOCAL_OBJECTS"} {
+		if !filepath.IsAbs(os.Getenv(name)) {
+			fmt.Fprintln(os.Stderr, "Milvus Local requires an absolute path for", name)
+			os.Exit(2)
+		}
+	}
+}

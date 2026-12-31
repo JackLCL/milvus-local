@@ -1,0 +1,49 @@
+package retry
+
+import (
+	"context"
+	"sync"
+)
+
+// WatchLocalTarget subscribes a read-only GetShardLeaders call to one change
+// of this collection's current target. Register before the RPC so the change
+// cannot disappear between receiving a recovery status and starting backoff.
+// The call still has to fetch the actual leaders from MixCoord.
+func WatchLocalTarget(ctx context.Context, id int64) (context.Context, func()) {
+	signal := make(chan struct{}, 1)
+	targetMu.Lock()
+	if targets[id] == nil {
+		targets[id] = make(map[chan struct{}]struct{})
+	}
+	targets[id][signal] = struct{}{}
+	targetMu.Unlock()
+	return context.WithValue(ctx, localTargetKey{}, (<-chan struct{})(signal)), func() {
+		targetMu.Lock()
+		delete(targets[id], signal)
+		if len(targets[id]) == 0 {
+			delete(targets, id)
+		}
+		targetMu.Unlock()
+	}
+}
+
+type localTargetKey struct{}
+
+var (
+	targetMu sync.Mutex
+	targets  = make(map[int64]map[chan struct{}]struct{})
+)
+
+// LocalTargetUpdated publishes only after a successful target change.
+// No I/O, callback or scheduling work happens under the registry lock.
+// Each detached channel receives one buffered hint, even across concurrent
+// releases. Do not close the channel, which could wake all future attempts.
+func LocalTargetUpdated(id int64) {
+	targetMu.Lock()
+	pending := targets[id]
+	delete(targets, id)
+	targetMu.Unlock()
+	for signal := range pending {
+		signal <- struct{}{}
+	}
+}

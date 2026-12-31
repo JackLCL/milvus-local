@@ -1,0 +1,71 @@
+--- a/internal/querycoordv2/meta/dist_manager.go
++++ b/internal/querycoordv2/meta/dist_manager.go
+@@ -28,12 +28,16 @@
+ type DistributionManager struct {
+ 	SegmentDistManager SegmentDistManagerInterface
+ 	ChannelDistManager ChannelDistManagerInterface
++	localDispatch      chan struct{}
++	localDistribution  chan struct{}
+ }
+ 
+ func NewDistributionManager(nodeManager *session.NodeManager) *DistributionManager {
+ 	return &DistributionManager{
+ 		SegmentDistManager: NewSegmentDistManager(),
+ 		ChannelDistManager: NewChannelDistManager(nodeManager),
++		localDispatch:      make(chan struct{}, 1),
++		localDistribution:  make(chan struct{}, 1),
+ 	}
+ }
+ 
+--- a/internal/querycoordv2/dist/dist_handler.go
++++ b/internal/querycoordv2/dist/dist_handler.go
+@@ -98,6 +98,8 @@
+ 		case <-dh.c:
+ 			mlog.Info(ctx, "close dist pull loop", mlog.Int64("nodeID", dh.nodeID))
+ 			return
++		case <-dh.dist.LocalDistribution():
++			dh.pullDist(ctx, &failures)
+ 		case <-ticker.C:
+ 			dh.pullDist(ctx, &failures)
+ 			// only reset when interval updated
+@@ -126,6 +128,8 @@
+ 		case <-dh.c:
+ 			mlog.Info(ctx, "close dist dispatch loop", mlog.Int64("nodeID", dh.nodeID))
+ 			return
++		case <-dh.dist.LocalDispatch():
++			dh.scheduler.Dispatch(dh.nodeID)
+ 		case <-ticker.C:
+ 			dh.scheduler.Dispatch(dh.nodeID)
+ 			newDispatchInterval := Params.QueryCoordCfg.DispatchInterval.GetAsDuration(time.Millisecond)
+--- a/internal/querycoordv2/task/scheduler.go
++++ b/internal/querycoordv2/task/scheduler.go
+@@ -727,6 +727,9 @@
+ 	task.RecordStartTs()
+ 	// Publish last: a queue-visible task has its identity, index and delta.
+ 	scheduler.waitQueue.Add(task)
++	if ch, ok := task.(*ChannelTask); ok && len(ch.Actions()) == 1 && ch.Actions()[0].Type() == ActionTypeGrow {
++		scheduler.distMgr.WakeLocalDispatch()
++	}
+ 	scheduler.updateTaskMetrics()
+ 	mlog.Info(task.Context(), "task added", mlog.String("task", task.String()))
+ 	return nil
+--- a/internal/querycoordv2/task/executor.go
++++ b/internal/querycoordv2/task/executor.go
+@@ -502,6 +502,7 @@
+ 		return err
+ 	}
+ 	elapsed := time.Since(startTs)
++	ex.dist.WakeLocalDistribution()
+ 	mlog.Info(context.TODO(), "subscribe channel done", mlog.Int64("taskID", task.ID()), mlog.Duration("time taken", elapsed))
+ 	return nil
+ }
+--- a/internal/querycoordv2/observers/target_observer.go
++++ b/internal/querycoordv2/observers/target_observer.go
+@@ -660,6 +660,7 @@
+ 		return false
+ 	}
+ 
++	ob.distMgr.WakeLocalDistribution()
+ 	return true
+ }
+ 

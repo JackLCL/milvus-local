@@ -1,0 +1,38 @@
+--- a/pkg/config/manager.go
++++ b/pkg/config/manager.go
+@@ -97,8 +97,8 @@
+ 	snapshotMutex        sync.RWMutex
+ 	Dispatcher           *EventDispatcher
+ 	sources              *typeutil.ConcurrentMap[string, Source]
+-	keySourceMap         *typeutil.ConcurrentMap[string, string] // store the key to config source, example: key is A.B.C and source is file which means the A.B.C's value is from file
+-	overlays             *typeutil.ConcurrentMap[string, string] // store the highest priority configs which modified at runtime
++	keySourceMap         *localConfigMap // store the key to config source, example: key is A.B.C and source is file which means the A.B.C's value is from file
++	overlays             *localConfigMap // store the highest priority configs which modified at runtime
+ 	forbiddenKeys        *typeutil.ConcurrentSet[string]
+ 	immutableKeys        *typeutil.ConcurrentSet[string]
+ 	sensitiveKeys        *typeutil.ConcurrentSet[string]
+@@ -147,8 +147,8 @@
+ 	manager := &Manager{
+ 		Dispatcher:                    NewEventDispatcher(),
+ 		sources:                       typeutil.NewConcurrentMap[string, Source](),
+-		keySourceMap:                  typeutil.NewConcurrentMap[string, string](),
+-		overlays:                      typeutil.NewConcurrentMap[string, string](),
++		keySourceMap:                  newLocalConfigMap(),
++		overlays:                      newLocalConfigMap(),
+ 		forbiddenKeys:                 typeutil.NewConcurrentSet[string](),
+ 		immutableKeys:                 typeutil.NewConcurrentSet[string](),
+ 		sensitiveKeys:                 typeutil.NewConcurrentSet[string](),
+--- a/pkg/util/paramtable/knowhere_param.go
++++ b/pkg/util/paramtable/knowhere_param.go
+@@ -158,6 +158,11 @@
+ }
+ 
+ func (p *knowhereConfig) HasIndexParams(indexType, stage string) bool {
++	group := &p.IndexParam
++	if group.KeyPrefix == "knowhere." && group.GetFunc == nil && group.manager != nil &&
++		!group.manager.LocalMayHaveIndexParams(indexType) {
++		return false
++	}
+ 	return len(p.getIndexParam(indexType, stage)) > 0
+ }
+ 

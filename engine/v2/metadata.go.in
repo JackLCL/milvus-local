@@ -1,0 +1,14 @@
+// Package localwal sizes preallocation only for Local's embedded etcd.
+// This is independent of the Woodpecker WAL that carries vector writes.
+package localwal
+
+import "go.etcd.io/etcd/server/v3/wal"
+
+const segmentBytes = 4 << 20
+
+// Configure runs once in cmd/local, before milvus.Main or any embedded etcd
+// server. Keep etcd's record format, write/CRC/fsync/rename path, preallocation
+// and snapshot policy. An entry may cross this target before etcd rolls the WAL.
+func Configure() {
+	wal.SegmentSizeBytes = segmentBytes
+}

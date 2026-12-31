@@ -1,0 +1,59 @@
+package config
+
+import (
+	"fmt"
+	"sync"
+	"testing"
+)
+
+func TestLocalIndexPresence(t *testing.T) {
+	m := NewManager()
+	defer m.Close()
+	for _, key := range []string{"knowhere.AISAQ.search.a", "knowhere.DISKANN.search.b", "knowhere.enable", "other.HNSW.search.e"} {
+		m.keySourceMap.Insert(key, "source")
+	}
+	if m.LocalMayHaveIndexParams("HNSW") || !m.LocalMayHaveIndexParams("DISKANN") {
+		t.Fatal("wrong negative filter")
+	}
+	m.SetMapConfig("knowhere.HNSW.search.ef", "321")
+	for _, name := range []string{"HNSW", "hnsw", "IVF", "", "äbc", "i.vf"} {
+		key := "knowhere." + name + ".search.ef"
+		m.overlays.Insert(key, "4")
+		if !m.LocalMayHaveIndexParams(name) {
+			t.Fatalf("missing overlay %q", name)
+		}
+		m.overlays.Remove(key)
+		m.keySourceMap.Insert(key, "other")
+		if !m.LocalMayHaveIndexParams(name) {
+			t.Fatalf("missing source %q", name)
+		}
+		m.keySourceMap.Remove(key)
+	}
+	var wg sync.WaitGroup
+	for i := range 64 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			index := fmt.Sprintf("%c-index-%d", i+64, i)
+			k := "knowhere." + index + ".search.x"
+			for n := range 128 {
+				if n%2 == 0 {
+					m.keySourceMap.Insert(k, "src")
+					if !m.LocalMayHaveIndexParams(index) {
+						t.Errorf("missing source %s", index)
+						return
+					}
+					m.keySourceMap.Remove(k)
+				} else {
+					m.overlays.Insert(k, "new")
+					if !m.LocalMayHaveIndexParams(index) {
+						t.Errorf("missing overlay %s", index)
+						return
+					}
+					m.overlays.Remove(k)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}

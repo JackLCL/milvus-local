@@ -1,0 +1,26 @@
+// This is compiled in a private source snapshot, as cmd/local/main.go.
+// It wraps the native entry point in a single process, including S3 and WAL.
+package main
+
+import (
+	"context"
+	"os"
+
+	_ "github.com/milvus-io/milvus/cmd/local/early" // Stop unsupported raw invocations before server initialization.
+	"github.com/milvus-io/milvus/cmd/local/storage"
+	"github.com/milvus-io/milvus/cmd/milvus"
+	"github.com/milvus-io/milvus/pkg/v3/mlog"
+)
+
+func main() {
+	server, err := storage.Start()
+	if err != nil {
+		mlog.Fatal(context.TODO(), "Cannot initialize embedded object storage", mlog.Err(err))
+	}
+	defer func() {
+		if err := server.Close(); err != nil {
+			mlog.Fatal(context.TODO(), "Cannot close embedded object storage", mlog.Err(err))
+		}
+	}()
+	milvus.Main(os.Args)
+}
