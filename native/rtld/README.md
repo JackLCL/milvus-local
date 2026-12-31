@@ -28,8 +28,8 @@ is needed to build or inspect this loader.
   Debian's packaged upstream key. It downloads the public uploader key from
   Ubuntu by default. For offline checks, set `UBUNTU_UPLOADER_KEY` to the
   absolute path of an armored key. The packaged GNU signing key is expired.
-  The historical signature verified, with an expiration warning. Key trust
-  and distribution permission require separate review.
+  The historical signature verified, with an expiration warning. Verify the
+  signing keys independently.
 
 ## Rebuild and compare
 

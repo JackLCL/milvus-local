@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/examples/
 
 ```text
 Inserted: 3
-Top match: 报告用中文写
+Top match: Write reports in English
 ```
 
 示例用 `user == "sam"` 过滤后找到了 Sam 的报告语言偏好，结束时只清理本次创建的临时集合。
@@ -37,9 +37,9 @@ Top match: 报告用中文写
 ## 日常使用
 
 ```bash
-milvus status   # 查看状态
-milvus stop     # 关闭并保留本地数据
-milvus          # 再次启动
+milvus status   # Check readiness
+milvus stop     # Stop and keep your data
+milvus          # Start again
 ```
 
 Agent 可用 `milvus status --json` 读取 `ready` 和 `uri`。数据保存在 `~/.milvus/data`。如果终端找不到 `milvus`，请用 `~/.local/bin/milvus`，例如 `~/.local/bin/milvus stop`。
@@ -71,4 +71,4 @@ milvus migrate --help
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) 和 [Lingua 语言资源](native/lingua/README.md)均在首次需要时下载。更多信息见[安装说明](installer/README.md)和[原生引擎](engine/README.md)。
 
-欢迎通过 [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) 反馈问题。提交改动前可查看[贡献指南](CONTRIBUTING.md)。本地生成的二进制包仅供内部评估，详见[构建与分发说明](BUILD.md#distribution)。
+欢迎通过 [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) 反馈问题。提交改动前可查看[贡献指南](CONTRIBUTING.md)。

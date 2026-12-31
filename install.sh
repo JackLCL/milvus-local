@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 
 install_from_source() (
-    local revision=9d6aae080427ea6afeeadfe23bf95aaa3707f5f0
+    local revision=56c733e571bd4bcc76859661b6c41125cd28866a
     local repo=https://github.com/JackLCL/milvus-local
     local tool
     local -a missing=()

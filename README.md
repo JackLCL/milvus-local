@@ -29,10 +29,10 @@ curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/examples/
 
 ```text
 Inserted: 3
-Top match: 报告用中文写
+Top match: Write reports in English
 ```
 
-The filter `user == "sam"` retrieves Sam’s preference for reports in Chinese. The example removes only its temporary collection when it finishes.
+The filter `user == "sam"` retrieves Sam’s preference for reports in English. The example removes only its temporary collection when it finishes.
 
 ## Manage the service
 
@@ -71,4 +71,4 @@ We tested the compact build of this version with Python, Node.js, Java and Go fo
 
 [Milvus Backup](https://github.com/zilliztech/milvus-backup) and [Lingua resources](native/lingua/README.md) download on first use. See the [installer guide](installer/README.md) and [native engine overview](engine/README.md).
 
-Report problems in [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) or read the [contribution guide](CONTRIBUTING.md). Locally generated packages are for private evaluation pending [distribution review](BUILD.md#distribution).
+Report problems in [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) or read the [contribution guide](CONTRIBUTING.md).

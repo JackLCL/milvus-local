@@ -52,10 +52,10 @@ docker run --rm --network none --read-only --entrypoint /bin/sh "$image" -ec \
 tar -xOf "$dest/$pin.tar.gz" "milvus-$pin/LICENSE" > "$base/notices/MILVUS-LICENSE"
 cp native/rtld/licenses/* "$base/notices/glibc/"
 cp -r "$tmp/svs"/{LICENSE,THIRD-PARTY-PROGRAMS,share} "$base/notices/svs/"
-echo "Milvus Local with Milvus v3.0.8 CPU libraries. Internal evaluation build pending third-party distribution review." >"$base/notices/ABOUT"
+echo "Milvus Local with Milvus v3.0.8 CPU libraries." >"$base/notices/ABOUT"
 # Use a reproducible archive. The consumer pins the full archive hash.
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --mode='u+rwX,go+rX' \
     -C "$tmp" -cf - kit | gzip -n -1 > "$tmp/runtime.tar.gz"
-echo "3e323963f9228a2b623b04233f875cd0d9671fc03dd2845cd944b7445b101b4a  $tmp/runtime.tar.gz" | sha256sum -c -
+echo "2faf2befc0f6e26c05a0d87ffb427b970959411dda2e294888b4bc4a8b266982  $tmp/runtime.tar.gz" | sha256sum -c -
 mv "$tmp/runtime.tar.gz" "$dest/native-linux-amd64-v3.0.8.tar.gz"
 mv "$tmp/model" "$dest/lingua-3.0.8-amd64.bin"
