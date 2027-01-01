@@ -55,8 +55,16 @@ func openPortable(exe string) (install, error) {
 		return install{}, e
 	}
 	if !marker(root) {
-		if _, e = dir.Readdirnames(1); !errors.Is(e, io.EOF) {
+		// A user can supply the stable configuration before the first launch.
+		names, e := dir.Readdirnames(2)
+		if (e != nil && !errors.Is(e, io.EOF)) || len(names) > 1 || (len(names) == 1 && names[0] != "config.yaml") {
 			return install{}, bad
+		}
+		if len(names) == 1 {
+			info, e := os.Lstat(filepath.Join(root, "config.yaml"))
+			if e != nil || !info.Mode().IsRegular() {
+				return install{}, bad
+			}
 		}
 		if e = atomicWrite(filepath.Join(root, ".milvus-local"), []byte("milvus-local-v1\n")); e != nil {
 			return install{}, e

@@ -33,6 +33,8 @@ def portable_inputs(tmp):
         items["notices/LOCAL-LOADER"] = (
             b"Milvus Local uses a modified GNU C Library loader (Ubuntu 2.35-0ubuntu3.19). See notices/glibc and native/rtld for the license, source, patch and rebuild instructions.\n"
         )
+        for name in ("LICENSE", "NOTICE"):
+            items["notices/yaml.v3/" + name] = (ROOT / "third_party/yaml.v3" / name).read_bytes()
         wal = ROOT / "third_party/woodpecker"
         for name in ("LICENSE.txt", "APACHE-LICENSE-2.0.txt", "server/LICENSE"):
             items["notices/woodpecker/" + name] = (wal / name).read_bytes()

@@ -17,9 +17,12 @@ import (
 const version = "3.0.8"
 
 // Keep the server/SDK version unchanged when revising the Local distribution.
-const edition = version + "-local.2"
+const edition = version + "-local.3"
 const platform = runtime.GOOS + "/" + runtime.GOARCH
-const usage = "milvus [start|stop|restart|status|logs|version|backup|restore|migrate|update [local.run]|uninstall] [--json]"
+const usage = `milvus [start|up|restart] [--config FILE] [--json]
+milvus [stop|down|status|logs|version|backup|restore|migrate|update [local.run]|uninstall] [--json]
+milvus logs [-f|--follow]
+milvus config <show|validate|set|edit|reset> [--json]`
 
 type problem struct {
 	Code    string
@@ -32,24 +35,27 @@ func fail(code, message string, args ...any) error {
 }
 
 type reply struct {
-	CLI          string `json:"cli,omitempty"`
-	Stage        string `json:"target_prefix,omitempty"`
-	Backup       string `json:"backup,omitempty"`
-	Format       string `json:"format,omitempty"`
-	Name         string `json:"name,omitempty"`
-	JobID        string `json:"job_id,omitempty"`
-	Collections  int    `json:"collections,omitempty"`
-	Status       string `json:"status"`
-	Ready        bool   `json:"ready"`
-	URI          string `json:"uri,omitempty"`
-	PID          int    `json:"pid,omitempty"`
-	Version      string `json:"version"`
-	LocalVersion string `json:"local_version"`
-	Platform     string `json:"platform,omitempty"`
-	Data         string `json:"data,omitempty"`
-	Log          string `json:"log,omitempty"`
-	Code         string `json:"code,omitempty"`
-	Message      string `json:"message,omitempty"`
+	ConfigFile   string         `json:"config_file,omitempty"`
+	Config       map[string]any `json:"config,omitempty"`
+	Warnings     []string       `json:"warnings,omitempty"`
+	CLI          string         `json:"cli,omitempty"`
+	Stage        string         `json:"target_prefix,omitempty"`
+	Backup       string         `json:"backup,omitempty"`
+	Format       string         `json:"format,omitempty"`
+	Name         string         `json:"name,omitempty"`
+	JobID        string         `json:"job_id,omitempty"`
+	Collections  int            `json:"collections,omitempty"`
+	Status       string         `json:"status"`
+	Ready        bool           `json:"ready"`
+	URI          string         `json:"uri,omitempty"`
+	PID          int            `json:"pid,omitempty"`
+	Version      string         `json:"version"`
+	LocalVersion string         `json:"local_version"`
+	Platform     string         `json:"platform,omitempty"`
+	Data         string         `json:"data,omitempty"`
+	Log          string         `json:"log,omitempty"`
+	Code         string         `json:"code,omitempty"`
+	Message      string         `json:"message,omitempty"`
 }
 
 type install struct {
@@ -105,16 +111,41 @@ func lock(path string, nonblock bool) (*os.File, error) {
 func (a install) command(args []string, jsonMode bool) (reply, error) {
 	r := reply{Data: a.data, Log: a.log}
 	action := "start"
-	if len(args) > 0 {
-		action = args[0]
+	if len(args) > 0 && args[0] != "--config" && !strings.HasPrefix(args[0], "--config=") {
+		action, args = args[0], args[1:]
+	}
+	switch action {
+	case "up":
+		action = "start"
+	case "down":
+		action = "stop"
+	case "logs":
+		if len(args) == 1 && (args[0] == "--follow" || args[0] == "-f") {
+			if jsonMode {
+				return r, fail("usage", "Use logs --follow without --json")
+			}
+			r.Status = "follow"
+			return r, a.followLogs()
+		}
+	case "config":
+		return a.configCommand(args)
+	}
+	var configFile string
+	if action == "start" || action == "restart" {
+		var err error
+		configFile, err = configFlag(args)
+		if err != nil {
+			return r, err
+		}
+		args = nil
 	}
 	transfer := action == "backup" || action == "migrate" || action == "restore"
-	if !transfer && len(args) > 1 && !(action == "update" && len(args) == 2) {
+	if !transfer && len(args) > 0 && !(action == "update" && len(args) == 1) {
 		return r, fail("usage", usage)
 	}
 	// Legacy script installers have a different interface from self-extracting ELF packages.
-	if action == "update" && len(args) == 2 {
-		file, err := filepath.Abs(args[1])
+	if action == "update" && len(args) == 1 {
+		file, err := filepath.Abs(args[0])
 		if err != nil {
 			return r, err
 		}
@@ -156,35 +187,17 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 		return r, fail("changed", "Installation changed, retry with the current milvus command")
 	}
 	if transfer {
-		return a.transfer(action, args[1:])
+		return a.transfer(action, args)
 	}
 	switch action {
 	case "version", "--version", "-v":
 		r.Status = "version"
 		return r, nil
 	case "logs":
-		f, e := os.Open(a.log)
-		if e != nil {
-			return r, e
-		}
-		defer f.Close()
-		stat, e := f.Stat()
-		if e != nil {
-			return r, e
-		}
-		_, e = f.Seek(max(0, stat.Size()-65536), io.SeekStart)
-		if e != nil {
-			return r, e
-		}
-		contents, e := io.ReadAll(f)
-		if e != nil {
-			return r, e
-		}
-		lines := strings.Split(strings.TrimSpace(string(contents)), "\n")
 		r.Status = "logs"
-		r.Message = strings.Join(lines[max(0, len(lines)-80):], "\n")
-		return r, nil
-	case "stop", "restart", "uninstall":
+		r.Message, err = a.recentLogs()
+		return r, err
+	case "stop", "uninstall":
 		if err = a.stop(); err != nil {
 			return r, err
 		}
@@ -204,7 +217,7 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 		r.Status = "current"
 		r.Message = "Pinned local release. To upgrade, stop Milvus and extract a trusted package to a new filename. Keep the previous executable for rollback."
 		return r, nil
-	case "status", "start":
+	case "status", "start", "restart":
 	default:
 		return r, fail("usage", usage)
 	}
@@ -212,12 +225,36 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 	if err != nil {
 		return r, err
 	}
-	if p == nil {
-		if action == "status" {
-			r.Status = "stopped"
-			return r, nil
+	if p != nil && action == "start" && configFile != "" {
+		return r, fail("already_running", "Use milvus restart --config FILE to change a running server")
+	}
+	if p == nil && action == "status" {
+		r.Status = "stopped"
+		return r, nil
+	}
+	if p == nil || action == "restart" {
+		// Load and validate exactly the bytes we will start with before stopping a live service.
+		cfg, e := a.launchSettings(configFile)
+		if e != nil {
+			return r, e
 		}
-		if p, err = a.start(); err != nil {
+		r.Warnings = cfg.warnings
+		if p != nil {
+			if e = cfg.preflight(p); e != nil {
+				return r, e
+			}
+		}
+		if e = a.stageConfig(cfg); e != nil {
+			return r, e
+		}
+		if p != nil {
+			if e = a.stop(); e != nil {
+				os.RemoveAll(cfg.dir)
+				return r, e
+			}
+		}
+		if p, err = a.start(cfg); err != nil {
+			os.RemoveAll(cfg.dir)
 			return r, err
 		}
 	}
@@ -343,6 +380,11 @@ func main() {
 			}
 		}
 	}
+	if !jsonMode {
+		for _, warning := range r.Warnings {
+			fmt.Fprintln(os.Stderr, "Warning:", warning)
+		}
+	}
 	switch {
 	case jsonMode:
 		_ = json.NewEncoder(os.Stdout).Encode(r)
@@ -356,7 +398,14 @@ func main() {
 		}
 	case r.Status == "version":
 		fmt.Fprintf(os.Stdout, "Milvus Local  v%s\nMilvus Core   v%s\nPlatform      %s\n", edition, version, platform)
-	case r.Status == "logs":
+	case r.Status == "follow":
+		// Already streamed to stdout.
+	case r.Config != nil:
+		if err := printConfig(r.Config); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			exit = 1
+		}
+	case r.Status == "logs" || r.Status == "configured" || r.Status == "valid":
 		fmt.Fprintln(os.Stdout, r.Message)
 	default:
 		fmt.Fprintf(os.Stdout, "Milvus Local v%s   Milvus Core v%s   %s\n", edition, version, r.Status)

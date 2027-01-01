@@ -50,6 +50,8 @@ Run `python3 -IBS installer/test_linux.py` from the repository root to test arch
 
 ## Choose a port and data directory
 
+See the [configuration guide](../docs/configuration.md) for native Milvus YAML in the published preview and the new configuration commands in the .3 development build.
+
 The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the port is occupied, run `MILVUS_LOCAL_PORT=auto milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Before trying another version, back up your data and use a separate account for the preview.
 
 ## Build from source on Linux x86-64
