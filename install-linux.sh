@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Select the pinned Linux installer. Each installer verifies its package and executable.
+set -euo pipefail
+umask 077
+
+fail() {
+    if [[ $json == 1 ]]; then
+        printf '{"status":"error","ready":false,"code":"%s","message":"%s"}\n' "$1" "$2"
+    else
+        printf 'Milvus Local [%s] %s\n' "$1" "$2" >&2
+    fi
+    exit 1
+}
+
+main() {
+    local release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2'
+    local json=0 arg installer expected digest
+    for arg in "$@"; do
+        case "$arg" in
+            --json) json=1 ;;
+            -h|--help)
+                echo 'Usage: bash install-linux.sh [--json] [--source DIR_OR_BASE_URL]'
+                return ;;
+        esac
+    done
+
+    case "$(uname -s)/$(uname -m)" in
+        Linux/x86_64)
+            installer=install.sh
+            expected=1e8e359da20828eb0dabee90feb7649a0a5e211b4d4f91969e6566d0dd18397b ;;
+        Linux/aarch64|Linux/arm64)
+            installer=install-arm64.sh
+            expected=51a4c6b5be05ad7edea1d520e3d976049b977e5fd5001140917daed7f3901902 ;;
+        *) fail platform 'Milvus Local requires Linux on x86-64 or ARM64.' ;;
+    esac
+
+    script=$(mktemp -- "${TMPDIR:-/tmp}/milvus-local.XXXXXXXX") ||
+        fail temporary 'Cannot create a temporary installer file.'
+    trap 'rm -f -- "$script"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    curl -qfsSL --proto '=https' --proto-redir '=https' --globoff --max-redirs 5 \
+        --connect-timeout 15 --max-time 60 --max-filesize 65536 --output "$script" -- "$release/$installer" ||
+        fail download 'Cannot download the Linux installer from GitHub.'
+
+    if command -v sha256sum >/dev/null; then
+        digest=$(sha256sum <"$script") || fail checksum 'Cannot compute SHA-256.'
+    else
+        digest=$(openssl dgst -sha256 -r <"$script") || fail checksum 'Install sha256sum or OpenSSL.'
+    fi
+    [[ ${digest%% *} == "$expected" ]] || fail checksum 'Installer SHA-256 mismatch.'
+
+    # A saved x86-64 installer otherwise looks for the package beside itself.
+    bash "$script" --source "$release" "$@"
+}
+
+main "$@" </dev/null

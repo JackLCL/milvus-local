@@ -1,6 +1,6 @@
 # Linux developer preview
 
-Milvus Local 3.0.8-local.2 uses Milvus 3.0.8. Use the installer for the host architecture. Both commands in the [quickstart](../README.md#install-and-start) start a persistent service on the loopback interface. Bash scripts can add `-s -- --json` to the piped Bash invocation and set `set -o pipefail`. Review scripts before executing them. An independent [signature verification path](signing/README.md) is available.
+Milvus Local 3.0.8-local.2 uses Milvus 3.0.8. The [quickstart](../README.md#install-and-start) detects the Linux architecture, verifies the matching release installer and starts a persistent service on the loopback interface. The [launcher on main](../install-linux.sh) is separate from the signed release files listed below. See [JSON output for automation](../installer/README.md) and [independent signature verification](signing/README.md).
 
 | Linux host | Installer | Download | Installed executable |
 |---|---|---:|---:|
