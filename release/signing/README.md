@@ -12,9 +12,27 @@ For the optional strict path use Bash 4+, standard GNU tools, curl, and a truste
 bash release/signing/install-strict.sh "$TRUSTED_COMMIT" --json
 ```
 
-The command chooses the installer and self-extracting package for the host CPU. It uses the fixed GitHub release URL. It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh` on x86-64 or `install-arm64.sh` on ARM64. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
+The command chooses the installer and self-extracting package for the host CPU. It uses the original [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh` on x86-64 or `install-arm64.sh` on ARM64. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
 
-For a full local copy, put all release assets in a separate flat directory. The automatically generated GitHub source archives are outside this asset set. Verify every file, optionally supplying the independently reviewed manifest digest as the third argument.
+## Verify a manual download
+
+The [Linux downloads](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) and [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) contain identical `.run` files. The downloads page lists both package hashes in a convenience `SHA256SUMS` extracted from the signed `SHA256SUMS.all`. The archive preserves its original `SHA256SUMS` for the x86-64 installer and package. **Keep the two checksum files in separate directories.**
+
+Use the trusted checkout and `TRUSTED_COMMIT` described above. Put your downloaded `.run` in a new directory named by `DIST`. From the signed archive, add `SHA256SUMS`, `SHA256SUMS.all`, `bundle.jsonl` and the installer for your CPU to that directory. Run the matching command from the checkout.
+
+```bash
+# Linux x86-64 with install.sh
+bash release/signing/verify-release.sh --runtime-only "$DIST" "$TRUSTED_COMMIT" "$(cat release/approved-manifest.sha256)"
+```
+
+```bash
+# Linux ARM64 with install-arm64.sh
+bash release/signing/verify-release.sh --arm64-runtime-only "$DIST" "$TRUSTED_COMMIT" "$(cat release/approved-manifest.sha256)"
+```
+
+## Verify the full archive
+
+For a full local copy, put all 16 assets from the signed archive in a separate flat directory. The automatically generated GitHub source archives are outside this asset set. Verify every file, optionally supplying the independently reviewed manifest digest as the third argument.
 
 ```bash
 bash release/signing/verify-release.sh "$DIST" "$TRUSTED_COMMIT" "$(cat release/approved-manifest.sha256)"
@@ -37,6 +55,16 @@ Transfer that file through an authenticated channel. Set `MILVUS_TRUSTED_ROOT` t
 5. The workflow validates its own statement, rechecks the draft ID and every asset, and attaches only `bundle.jsonl`. It has no publish, overwrite or delete step. Review the successful workflow and verify the complete downloaded draft before separately authorizing publication. No other process should modify or publish the draft while signing is in progress.
 
 The verifier requires the pinned repository, numeric repository and owner IDs, public visibility, GitHub-hosted runner, GitHub OIDC issuer, exact release workflow and tag, push event, both source and signer commit digests, signed timestamp, exact custom predicate, manifest hash, and all asset names and digests. Each future release needs its own reviewed version and identity updates.
+
+### Publish the Linux downloads
+
+Keep the signed archive intact. The versioned launcher, strict verifier and optional language downloads use its original URLs. After signature verification, export the two packages and their checksums into a new directory from the complete archive.
+
+```bash
+bash release/stage-linux.sh "$DIST" "$TRUSTED_COMMIT" "$NEW_DIRECTORY"
+```
+
+Publish only these three files on the Linux download page. For this preview, `v3.0.8-local.3.linux` points to the same commit as the signing tag `v3.0.8-local.3`. Keep both tags fixed. Download both packages again and verify each against the original attestation before linking the page from the quickstart.
 
 ## Tests and evidence
 

@@ -4,7 +4,7 @@ The [curl quickstart](../../README.md#try-a-vector-search) needs neither Python 
 
 ## Compare the Linux x86-64 release with Standalone
 
-Use a dedicated Linux x86-64 machine with 4 KiB pages, an executable work directory, Python 3.11, uv, a local Docker Engine and Docker Compose v2. Use an account that can read CPU and memory counters in `/proc` for the container processes. Download and [verify](../../release/signing/README.md) the [v3.0.8-local.3](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) amd64 package. From the repository root, set `package` to its absolute path and choose a new output directory.
+Use a dedicated Linux x86-64 machine with 4 KiB pages, an executable work directory, Python 3.11, uv, a local Docker Engine and Docker Compose v2. Use an account that can read CPU and memory counters in `/proc` for the container processes. Download and [verify](../../release/signing/README.md) the [v3.0.8-local.3](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) amd64 package. From the repository root, set `package` to its absolute path and choose a new output directory.
 
 ```bash
 package="$HOME/Downloads/milvus-local-v3.0.8-local.3-linux-amd64.run"

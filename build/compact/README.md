@@ -12,7 +12,7 @@ Use a trusted checkout containing this recipe and the source files pinned in [SO
 - `5cb562accd9a7228bda1a4310f00171f3aee2547.tar.gz`, upstream Milvus
 - `musl-dev.deb`, static decoder headers and libraries
 
-Supply `milvus-local-native-overlay-v3.0.8-local.3-linux-amd64.tar.gz` from the [release assets](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). Check [lock.json](lock.json) against trusted release metadata. It pins the archive, its members, the three standard inputs, the prepared kit and the final outputs. The archive contains exactly four regular files with uid and gid 0 and no path prefixes.
+Supply `milvus-local-native-overlay-v3.0.8-local.3-linux-amd64.tar.gz` from the [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). Check [lock.json](lock.json) against trusted release metadata. It pins the archive, its members, the three standard inputs, the prepared kit and the final outputs. The archive contains exactly four regular files with uid and gid 0 and no path prefixes.
 
 | Library | Bytes |
 |---|---:|
