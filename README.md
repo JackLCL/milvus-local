@@ -1,6 +1,7 @@
 # Milvus Local
 
-**Run Milvus on Linux with one command. No Docker, no Python, no compiler.**
+**One binary. One command. Native Milvus.**<br>
+No Docker. No Python. No compiler. No separate services.
 
 ## Install and start
 
@@ -8,7 +9,7 @@
 curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-linux.sh | bash
 ```
 
-**Under 90 MB to download.** The installer selects Linux x86-64 (89.79 MB) or ARM64 (88.91 MB), verifies the package and starts Milvus. One process handles the database, metadata and object storage. There are no other services to set up.
+**Under 90 MB to download.** The installer detects Linux x86-64 (89.79 MB) or ARM64 (88.91 MB), verifies the package and starts Milvus. The database, metadata and object storage run in one process.
 
 Look for these two lines in the output.
 
