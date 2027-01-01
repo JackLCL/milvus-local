@@ -1,17 +1,41 @@
-# C2 检索与数据验收
+# Compare search and data operations
 
-通过现有 tests/sdk、tests/lingua.py 与 benchmark/field_matrix.py 夹具，核对原生 Milvus 3.0.8 的行为。需要已准备好的本地镜像、C2 程序、Lingua 资源、testsdk Python 3.11 环境，以及独立用户、进程和网络命名空间。不得把现有业务数据目录或外部服务作为测试目标。
+These checks use [the SDK tests](../../../tests/sdk/), [Lingua tests](../../../tests/lingua.py) and [field matrix](../../../benchmark/field_matrix.py) to compare Milvus Local with Milvus Standalone 3.0.8. Follow the [test host setup](../README.md#prepare-the-test-host) for the local images, executable, language resources, Python 3.11 SDK environment and Linux namespaces. Use only the disposable fixtures created by the suite.
 
-在此目录运行以下命令，输出目录应为新目录。
+From `experiments/c2_acceptance/features`, choose a new output directory.
 
 ```bash
-bash run.sh "$PWD/../../../.cache/accept/features/run-$(date +%s)"
+out="$PWD/../../../.cache/accept/features/run-$(date +%s)"
+bash run.sh "$out"
 ```
 
-- 每个组启动新的数据库。Local 在私有网络和临时 HOME 内启动。core 和 advanced 通过 network.sh 为无缓存的首次 Lingua 请求提供外网下载能力。Compose 启动官方三容器单机，并检查默认 RocksMQ。退出后回收专用目录、容器、网络及卷。
-- `core` 覆盖通用读写、向量字段、检索与混合、快照创建与恢复、快照导出对象检查、Parquet 导入。先用默认启动的 C2 做分析器测试，再给另一全新实例提供经 SHA-256 核对的模型文件 URL。已配置模型的结果另列。快照导出只核对清单、对象和源行数据。完整迁移由单独的 Milvus Backup 测试验收。
-- `extra` 覆盖标量索引、复杂过滤、排序及聚合、检索迭代、分组、部分更新、内存映射和索引。新增的索引用 2,112 行检验索引状态、已索引和待建行数。近似索引另外检查四个已知样本在前十名中的位置。不能据此推算生产数据的召回率。
-- `advanced` 覆盖拼音、三种常用文本分析器、默认缺模型时的显式 Lingua 建表、类型错误、空间关系、带时区时间、MinHash、结构体数组和增改删字段。
-- 正常使用全部三组。单独排查可以设置 `FEATURES_GROUPS=core`、`extra` 或 `advanced`，应为每轮分配单独的输出目录。默认验收清单见 cases.json。
-- 各组输出两个 JSONL 和测试日志。matrix.csv 可用表格打开，对比每项验收的断言、错误码、执行时间和请求名称。时间包含夹具准备、等待和重试，不能用作性能对照。`results.json` 记录配对结果与耗时，`local.json`、`compose.json` 是去掉耗时和请求列表后的对照数据，`diff.json` 只列有差异、缺失或执行失败的项目。gRPC 观察器记录实际发起过的方法名，其中可能含 SDK 自动请求、轮询和最终报错，方法名出现不代表已验证其全部行为。未包含流式 RPC 与 REST 路由计数。
-- 执行 `python3 -B report.py 输出目录` 可从六份 JSONL 离线复核。完整且一致退出 0，缺失、异常或不一致退出 2，环境或记录格式错误退出 1。模型缺失带来的差异始终保留。两个实例都报错也不能通过，除非用例明确验证了预期的负向行为。
+Each group starts with fresh databases. Local runs in a private network with a temporary home. For `core` and `advanced`, [network.sh](network.sh) allows outbound access for an uncached first Lingua request. The Compose fixture starts the official three-container deployment and checks for RocksMQ. Cleanup removes the test directories, containers, networks and volumes.
+
+## Test groups
+
+| Group | Coverage |
+| --- | --- |
+| `core` | Reads, writes, vector fields, vector and hybrid search, snapshot creation and restore, snapshot export objects and Parquet import. Analyzer checks first start Local with defaults and then give another fresh instance a verified model file URL. Results with a configured model are recorded separately. Snapshot export checks the manifest, objects and source rows. The [migration suite](../README.md#read-the-evidence) verifies end-to-end backup restoration. |
+| `extra` | Scalar indexes, complex filters, sorting, aggregation, search iteration, grouping, partial updates, memory mapping and index types. Index cases use 2,112 rows to check index status and indexed and pending row counts. Approximate indexes also check the positions of four known samples in the top ten. This is a functional check with no estimate of production recall. |
+| `advanced` | Pinyin, three text analyzers, creating a collection with explicit Lingua and an empty cache, type errors, spatial relations, timestamps with time zones, MinHash, arrays of structs and adding, changing and dropping fields. |
+
+Run all three groups for acceptance. For diagnosis, set `FEATURES_GROUPS` to `core`, `extra` or `advanced` and choose a fresh output directory each time. [cases.json](cases.json) lists the expected cases.
+
+## Review the results
+
+Each group writes two JSONL files and logs. Use `matrix.csv` to compare assertions, error codes, elapsed times and request names. Timings include fixture setup, waits and retries, so use separate benchmarks for performance comparisons.
+
+- `results.json` contains paired cases and timing data.
+- `local.json` and `compose.json` contain results with timing and request lists removed.
+- `diff.json` lists differences, missing or unplanned cases and failures.
+
+Recorded gRPC method names can include implicit SDK calls, polling and failed requests. A method name alone cannot establish full functional coverage. This list excludes streaming RPCs and REST routes.
+
+For an offline review of all six JSONL files from a full suite run, use `python3 -B report.py "$out"`. The report reads the executable digest from `identity.json` in the parent results directory. For a standalone feature run, supply `C2_SHA` from the matching trusted build manifest.
+
+```bash
+C2_SHA=$(python3 -BS -c 'import json; print(json.load(open("../../../out/manifest.json"))["sha256"])') \
+  python3 -B report.py "$out"
+```
+
+Exit code 0 requires a complete match. Code 2 means a missing, unexpected, failed or differing case. Environment and file format problems can exit with code 1. The report preserves differences caused by missing models. Matching errors pass only when the case explicitly checks the expected rejection.

@@ -78,7 +78,8 @@ def target(distributed=False, *, default_mq=False):
         # manifest. The main CLI tests also cover a different target bucket.
         if os.environ.get("MILVUS_TEST_OPERATOR_BUCKET") != BUCKET:
             raise RuntimeError(
-                "Use tests/backup/run_operator.py --same-bucket for the distributed test"
+                "Provide an isolated .cache/oper/target.json fixture and set "
+                f"MILVUS_TEST_OPERATOR_BUCKET={BUCKET} for the distributed test"
             )
         path = Path(__file__).resolve().parents[2] / ".cache/oper/target.json"
         data = json.loads(path.read_text())

@@ -1,7 +1,7 @@
 """Black-box comparison of packaged Local vs the matching Compose Standalone.
 
-Run from local/ with the tests/sdk venv. Uses private instances, no user data.
-Examples and interpretation in benchmark/standalone.md.
+Run from the repository root with the tests/sdk virtual environment.
+See tests/performance/README.md for the separate release comparison.
 """
 
 import argparse
@@ -38,6 +38,7 @@ from pymilvus import (  # noqa: E402
     __version__,
 )
 from targets import services, MILVUS, post  # noqa: E402
+from search_load import compare, server_cpu  # noqa: E402
 
 
 def record(**kwargs):
@@ -373,8 +374,6 @@ def main():
                 assert ver.lstrip("v") == "3.0.8"
             record(phase="ready", target=k, version=ver, idle_mib=rss(pids))
         # Use the same 12 s settling period, measuring the final 8 s at idle.
-        from search_load import compare, server_cpu
-
         time.sleep(4)
         start = time.perf_counter()
         initial = {k: server_cpu(pids) for k, (_, pids) in endpoints.items()}

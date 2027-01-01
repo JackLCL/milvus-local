@@ -109,17 +109,17 @@ with (out / "matrix.csv").open("w", encoding="utf-8-sig", newline="") as stream:
     w = csv.writer(stream)
     w.writerow(
         [
-            "测试组",
-            "用例",
-            "比较结果",
-            "C2 断言",
-            "Standalone 断言",
-            "C2 错误码",
-            "Standalone 错误码",
-            "C2 用时秒",
-            "Standalone 用时秒",
-            "C2 请求",
-            "Standalone 请求",
+            "Group",
+            "Case",
+            "Comparison",
+            "Local assertion",
+            "Standalone assertion",
+            "Local error code",
+            "Standalone error code",
+            "Local time (s)",
+            "Standalone time (s)",
+            "Local RPCs",
+            "Standalone RPCs",
         ]
     )
     for row in summary["cases"]:

@@ -82,9 +82,20 @@ def backup(home, output, fmt, collection_filter=None):
     require(
         home not in output.parents, "Choose a backup destination outside the instance"
     )
+    # The single-file installer keeps the CLI outside the instance directory.
+    cli = home / "current/milvus"
+    if not cli.is_file():
+        bindir = os.environ.get("MILVUS_LOCAL_BIN_DIR") or Path.home() / ".local/bin"
+        cli = Path(bindir) / "milvus"
+    require(
+        cli.is_absolute() and cli.is_file(),
+        "Set MILVUS_LOCAL_BIN_DIR to the installed CLI directory",
+    )
     status = json.loads(
         subprocess.check_output(
-            [home / "current/milvus", "status", "--json"], timeout=20
+            [cli, "status", "--json"],
+            env=dict(os.environ, MILVUS_LOCAL_HOME=str(home)),
+            timeout=20,
         )
     )
     settings = json.loads((home / "data/instance.json").read_text())
@@ -95,6 +106,10 @@ def backup(home, output, fmt, collection_filter=None):
         and status["pid"] == proc["pid"]
         and status["uri"] == f"http://{HOST}:{settings['port']}",
         "Start Local 3.0.8 first",
+    )
+    require(
+        not settings.get("require_auth") and not proc.get("require_auth"),
+        "This helper does not support authenticated Local instances",
     )
     key, secret = settings["access_key"], settings["secret_key"]
     port = settings["s3_port"]

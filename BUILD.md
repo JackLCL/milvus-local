@@ -1,6 +1,8 @@
 # Build and verify Milvus Local
 
-This checkout builds a Linux x86-64 development package from Milvus 3.0.8. The Local revision appears in `milvus version` and `local_version` in JSON. SDKs continue to see the upstream core version. Release tags use `v<core>-local.<revision>`.
+To run Milvus locally, use the [one-command Linux install](README.md#install-and-start) on x86-64 or ARM64. The prebuilt packages and the [curl example](README.md#check-with-curl) require neither Python nor Docker.
+
+This guide builds a Linux x86-64 development package from Milvus 3.0.8. The default build uses the stock native libraries and produces a larger package (162.55 MB) than the [compact release](build/compact/README.md) (89.79 MB). The Local revision appears in `milvus version` and `local_version` in JSON. SDKs continue to see the upstream core version. Release tags use `v<core>-local.<revision>`.
 
 ## Prerequisites
 
@@ -32,11 +34,11 @@ The build checks the compressed package by extracting it in a fresh directory an
 
 `make test` runs CLI tests and checks the external evidence evaluator. Run `make setup` after building to prepare the SDK and services for integration tests. Docker Compose, Node/npm, Java, Maven and access to package registries are required.
 
-Use `make accept` for the same-version Standalone comparison. The [extended tests](experiments/c2_acceptance/README.md) include crash recovery and a constrained disk workload. Only run `make full` on an isolated Linux test machine with cgroups and loopback mount support. Larger builds and workloads need more free space. Read each result, including blocked probes, before drawing conclusions. For the separate SDK workload see [performance testing](tests/performance/README.md).
+Use `make accept` for the same-version Standalone comparison. The [extended tests](experiments/c2_acceptance/README.md) include crash recovery and a constrained disk workload. Only run `make full` on an isolated Linux test machine with cgroups and loopback mount support. Larger builds and workloads need more free space. Read each result, including blocked probes, before drawing conclusions. For the release comparison and the separate Local SDK workload see [performance testing](tests/performance/README.md).
 
 ## Distribution
 
-The checkout contains the build scripts, patches and tests. The build generates the installer and native libraries locally. Preserve upstream notices. See [loader changes](native/rtld/NOTICE.md) and [source and replacement instructions](native/rtld/README.md).
+The checkout contains the build scripts, patches and tests. The build generates the installer locally and assembles the native libraries from the pinned inputs described above. Preserve upstream notices. See [loader changes](native/rtld/NOTICE.md) and [source and replacement instructions](native/rtld/README.md).
 
 See [third-party components and licenses](THIRD_PARTY.md) for the terms that apply to each component.
 

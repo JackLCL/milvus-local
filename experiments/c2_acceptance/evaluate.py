@@ -340,8 +340,8 @@ class Report:
             if not common and not (left.get('grpc') == right.get('grpc') == 'UNIMPLEMENTED'):
                 no_positive.append(name)
             rows.append([name, json.dumps(left), json.dumps(right), len(cases), len(common), ', '.join(sorted(cases))])
-        table(self.root / 'rpc.csv', ['RPC', 'C2 入口探测', 'Compose 入口探测', '关联场景数',
-                                     '两端成功场景中出现次数', '关联场景'], rows)
+        table(self.root / 'rpc.csv', ['RPC', 'Local probe', 'Compose probe', 'Shared scenarios',
+                                     'Successful scenarios on both', 'Scenario names'], rows)
         self.check('rpc_exercised', names == matched, dict(covered=len(matched), missing=sorted(names-matched)))
         fixed = sorted(set(no_positive) & set(self.contract['fixed_rejections']))
         self.check('rpc_positive_evidence', not no_positive, dict(unconfirmed=no_positive,
@@ -391,7 +391,7 @@ class Report:
                       gates=self.gates, counts=counts, errors=self.errors, not_run=omitted,
                       external_counts=Counter(v['status'] for v in external_gates.values()))
         (self.root / 'acceptance.json').write_text(json.dumps(result, indent=2, ensure_ascii=False)+'\n')
-        table(self.root / 'cases.csv', ['组', '检查点', '结果', 'C2', 'Compose'],
+        table(self.root / 'cases.csv', ['Group', 'Check', 'Result', 'Local', 'Compose'],
               ([g, k, v, json.dumps(a, ensure_ascii=False), json.dumps(b, ensure_ascii=False)]
                for g, k, v, a, b in self.rows))
         return result

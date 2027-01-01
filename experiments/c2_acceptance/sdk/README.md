@@ -1,22 +1,38 @@
-# Four-client SDK parity check
+# Compare four Milvus SDKs
 
-Run `bash experiments/c2_acceptance/sdk/run.sh` from the Milvus Local repository root. An optional first argument names a new or empty output directory. The runner prints the path to `result.json`. Reuse the pinned SDK dependencies prepared by `tests/sdk/prepare.sh` and the built out/milvus executable. The same local images and Compose fixture used by the migration checks must be available. The machine must allow private user and network namespaces.
+These contributor tests compare client behavior on Milvus Local and Milvus Standalone 3.0.8. They run against a network-isolated Local process and a fresh three-service Compose deployment with the default RocksMQ. The runner accepts no database URL and removes both fixtures on normal completion, including when individual SDK checks fail.
 
-Each run starts fresh Milvus 3.0.8 services. One is a network-isolated C2 process and the other is the three-service, default RocksMQ Docker Compose deployment. The runner never accepts a database URL. Both fixtures are removed on normal completion, including when individual SDK tests fail.
+Follow the [test host setup](../README.md#prepare-the-test-host) for `out/milvus`, the build manifests, cached images and pinned dependencies from `tests/sdk/prepare.sh`. The host must allow private user, network and PID namespaces. Run from the repository root.
 
-The four clients use the following versions.
+```bash
+out=$(mktemp -d)
+bash experiments/c2_acceptance/sdk/run.sh "$out"
+```
 
-| Client | Version |
+The output directory argument is optional. If provided, the directory must be new or empty. The runner prints the path to `result.json`.
+
+| SDK | Version |
 | --- | --- |
 | Node.js | 3.0.13 |
 | Go | 3.0.1 |
 | Java | 3.0.15 |
 | PyMilvus async | 3.0.7 |
 
-Each client exercises 19 checks on its own named collection. These cover missing collections, creation, named FLAT index, loading, insert, exact cosine ranking, filtering, query, get, invalid expression, upsert, read after upsert, delete, read after delete, flush, release, reload, reconnect, and dropping the collection. The read checks use strong consistency. Reconnecting creates a fresh client without restarting the server.
+## What the tests cover
 
-Three additional checks per client exercise interoperability. Each SDK inserts a different row into one shared collection. A separate control client flushes, releases and reloads that collection. New processes for all four SDKs read all four labels in Chinese and English, then compare the ordered search IDs. All four keys exceed the exact integer range for a JavaScript Number. Node.js passes decimal strings, and the results preserve the full keys. This covers four SDKs × 22 paired checks, not 88 distinct RPCs or the full API of any SDK.
+Each client performs 19 checks on a dedicated collection. It checks missing collections, creation, a named FLAT index, loading, inserts, exact cosine ranking, filtering, query, get, invalid expressions, upserts, reads after upserts, deletes, reads after deletes, flush, release, reload, reconnect and dropping the collection. Reads use strong consistency. Reconnecting starts a fresh client while the server stays running.
 
-`driver.py compare` reads the two normalized JSON files and compares the two endpoints with each other and with independent expected values. A missing result, unequal outputs, equal but unexpected outputs, nonzero client exit, or leftover collection fails the run. Database startup and teardown problems are reported as fixture failures. To repeat comparison offline in a disposable copy, run `.cache/testsdk/venv/bin/python -B experiments/c2_acceptance/sdk/driver.py compare OUTPUT` from the checkout. This rewrites `result.json` in that directory.
+Three more checks per client cover interoperability. Each SDK writes a different row to a shared collection. A control client flushes, releases and reloads the collection. Fresh client processes read all four multilingual labels and compare the ordered search IDs. These Unicode fixtures check text round trips across clients. All four keys exceed JavaScript's safe integer range. Node.js sends decimal strings so each client can compare the exact keys.
 
-To check the comparator itself, run `.cache/testsdk/venv/bin/python -B experiments/c2_acceptance/sdk/test_compare.py OUTPUT` on a successful fixture directory. It tests a passing report and five failure modes in a temporary copy.
+The resulting 88 paired checks cover specific behaviors across four clients. Several checks can use the same RPC, and the suite exercises only part of each SDK's API.
+
+## Replay the comparison
+
+[driver.py](driver.py) compares normalized responses from both deployments against each other and independent expected values. A missing result, different outputs, a shared unexpected result, a nonzero client exit or a leftover collection fails the comparison. Startup and cleanup problems are fixture failures.
+
+For an offline replay, set `out` to a disposable copy of a completed output directory and keep the matching build manifest. The first command rewrites `result.json`. The second uses temporary copies of a successful run to test a passing case and five failure modes.
+
+```bash
+.cache/testsdk/venv/bin/python -B experiments/c2_acceptance/sdk/driver.py compare "$out"
+.cache/testsdk/venv/bin/python -B experiments/c2_acceptance/sdk/test_compare.py "$out"
+```
