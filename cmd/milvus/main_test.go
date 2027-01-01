@@ -237,3 +237,34 @@ func TestUpdateRejectsBinaryScript(t *testing.T) {
 		t.Fatalf("unexpected update result: %v", err)
 	}
 }
+
+func TestLifecycleLine(t *testing.T) {
+	const uri = "http://127.0.0.1:29530"
+	for _, tc := range []struct {
+		r    reply
+		want string
+	}{
+		{reply{Status: "running", Ready: true, URI: uri, PID: 123, Log: "log", Data: "data"}, "✓ Milvus is ready at " + uri},
+		{reply{Status: "running", starting: true, URI: uri}, "Milvus is starting..."},
+		{reply{Status: "running", URI: uri}, "Milvus is running but not ready."},
+		{reply{Status: "stopped"}, "Milvus is stopped."},
+	} {
+		if got := tc.r.lifecycleLine(); got != tc.want {
+			t.Errorf("lifecycleLine() = %q, want %q", got, tc.want)
+		}
+	}
+}
+
+func TestStartingKeepsRunningJSON(t *testing.T) {
+	var previous string
+	for _, starting := range []bool{false, true} {
+		b, err := json.Marshal(reply{Status: "running", starting: starting})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if starting && string(b) != previous {
+			t.Errorf("starting changed status JSON from %s to %s", previous, b)
+		}
+		previous = string(b)
+	}
+}

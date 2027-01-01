@@ -13,7 +13,7 @@ Keep changes to upstream Milvus in the local build process. Use the [Standalone 
 
 ## Updating the quickstart
 
-The [Linux launcher](install-linux.sh) selects a versioned installer for each supported CPU. Check the pinned digests against the approved release files. Run `python3 -IBS installer/test_linux.py` and test the [curl example](README.md#check-with-curl) from a clean home. Keep all user-facing examples, output and demos in English. Preserve language-specific test data for Unicode interoperability and tokenizer checks.
+The [Linux launcher](install-linux.sh) selects a versioned installer for each supported CPU. Check the pinned digests against the approved release files. Run `python3 -IBS installer/test_linux.py` and test both [`milvus status`](README.md#check-status) and the [curl example](README.md#try-a-vector-search) from a clean home. Keep all user-facing examples, output and demos in English. Preserve language-specific test data for Unicode interoperability and tokenizer checks.
 
 ## Updating the source installer
 

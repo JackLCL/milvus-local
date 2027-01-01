@@ -1,6 +1,6 @@
 # Build and verify Milvus Local
 
-To run Milvus locally, use the [one-command Linux install](README.md#install-and-start) on x86-64 or ARM64. The prebuilt packages and the [curl example](README.md#check-with-curl) require neither Python nor Docker.
+To run Milvus locally, use the [one-command Linux install](README.md#install-and-start) on x86-64 or ARM64. The prebuilt packages and the [curl example](README.md#try-a-vector-search) require neither Python nor Docker.
 
 This guide builds the Linux x86-64 v3.0.8-local.3 development package from Milvus 3.0.8. The default build uses the stock native libraries and produces a larger package than the [compact .2 release](build/compact/README.md). For the YAML CLI, keep the modules pinned in `go.mod` and `go.sum` available to the compiler, including `gopkg.in/yaml.v3` v3.0.1. The Local revision appears in `milvus version` and `local_version` in JSON. SDKs continue to see the upstream core version. Release tags use `v<core>-local.<revision>`.
 

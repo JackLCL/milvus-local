@@ -17,17 +17,21 @@ curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-l
 milvus
 ```
 
-`milvus status` · `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command)
-
-## Check with curl
+## Check status
 
 ```bash
-curl -fsS http://127.0.0.1:19530/v2/vectordb/collections/list -d '{}'
+milvus status
 ```
 
-A fresh database returns `{"code":0,"data":[]}`.
+On the public build (.2), look for `Ready true`. In the [.3 development build](docs/configuration.md#try-the-development-build), both commands print one line when ready.
 
-[![One command installs Milvus Local, curl checks the database, and two commands stop and restart it.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
+```text
+✓ Milvus is ready at http://127.0.0.1:19530
+```
+
+Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command)
+
+[![Install Milvus Local on Linux, then preview status, stop, start and restart in the .3 development build.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
 [Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download the Linux preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
 
@@ -60,7 +64,13 @@ JSON
 
 Check for `"code":0` in each response. The insert returns `"insertCount":2`. The search returns **ID 1** because its vector matches the query exactly.
 
-To remove just this demo collection, run this in the same shell.
+To list collections, including the one you just created, run this in the same shell.
+
+```bash
+curl -fsS "$api/collections/list" -H "$json" -d '{}'
+```
+
+Remove the demo collection when you are done.
 
 ```bash
 curl -fsS "$api/collections/drop" -H "$json" -d "{\"collectionName\":\"$name\"}"
@@ -96,7 +106,7 @@ The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**.
 | Command | What it does |
 |---|---|
 | `milvus` | Start Milvus or reuse the running server. |
-| `milvus status` | Check readiness, endpoint, process ID and data directory. |
+| `milvus status` | Check readiness and the active endpoint. |
 | `milvus stop` | Shut down cleanly and keep your data. |
 | `milvus restart` | Stop and start the same instance. |
 | `milvus logs` | Print the last 80 lines, up to 64 KiB. |
@@ -105,7 +115,7 @@ The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**.
 | `milvus uninstall` | Stop the server and remove the installed runtime. Keep data and the portable executable. |
 | `milvus --help` · `milvus version` | List commands or print the Local and Milvus Core versions. |
 
-For scripts, use `milvus status --json`. The default data directory is `~/.milvus/data`.
+For details, use `milvus --json` at startup or `milvus status --json` at any time. The [JSON output](installer/README.md#use-the-milvus-command) includes readiness, versions, data and log paths, plus the endpoint and PID when running. The default data directory is `~/.milvus/data`.
 
 ## Configuration
 

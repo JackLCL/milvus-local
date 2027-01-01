@@ -1,6 +1,6 @@
 # Linux developer preview
 
-Milvus Local 3.0.8-local.2 runs Milvus 3.0.8 in one process. Installation and [the curl quickstart](../README.md#check-with-curl) require no Python environment, Docker or compiler. The [quickstart](../README.md#install-and-start) detects the Linux architecture, verifies the matching release installer and starts a persistent service on the loopback interface. The [launcher on main](../install-linux.sh) is separate from the signed release files listed below. See [JSON output for automation](../installer/README.md) and [independent signature verification](signing/README.md).
+Milvus Local 3.0.8-local.2 runs Milvus 3.0.8 in one process. Installation and [the curl quickstart](../README.md#try-a-vector-search) require no Python environment, Docker or compiler. The [quickstart](../README.md#install-and-start) detects the Linux architecture, verifies the matching release installer and starts a persistent service on the loopback interface. The [launcher on main](../install-linux.sh) is separate from the signed release files listed below. See [JSON output for automation](../installer/README.md) and [independent signature verification](signing/README.md).
 
 | Linux host | Installer | Download | Installed executable |
 |---|---|---:|---:|

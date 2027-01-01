@@ -14,7 +14,7 @@ import (
 func TestHelpForAgents(t *testing.T) {
 	for _, flag := range []string{"--help", "help", "-h"} {
 		text := helpText([]string{flag})
-		for _, want := range []string{"milvus --json", "milvus stop", "milvus status", "config --help"} {
+		for _, want := range []string{"milvus --json", "milvus status --json", "milvus stop", "config --help"} {
 			if !strings.Contains(text, want) {
 				t.Fatal("missing", want)
 			}

@@ -24,6 +24,13 @@ def test_config(binary, home):
             assert result.returncode == 0, (reply, result.stderr)
         return reply
 
+    def expect_line(expected, *args):
+        result = subprocess.run(
+            [binary, *args], cwd=home, env=env, capture_output=True, timeout=120,
+        )
+        assert result.returncode == 0 and not result.stderr, result
+        assert result.stdout == (expected + "\n").encode(), result
+
     def create(name, dimension):
         req = urllib.request.Request(
             uri + "/v2/vectordb/collections/create",
@@ -45,7 +52,15 @@ def test_config(binary, home):
     try:
         cli("up", error="usage")
         assert cli("status")["status"] == "stopped"
+        expect_line("Milvus is stopped.", "status")
+        ready = f"✓ Milvus is ready at http://127.0.0.1:{port}"
+        expect_line(ready)
         server = cli()
+        assert {"status", "ready", "uri", "pid", "version", "local_version",
+                "platform", "data", "log", "cli"} <= server.keys(), server
+        expect_line(ready, "start")
+        expect_line(ready, "status")
+        assert cli("status") == server
         cli("down", error="usage")
         for command in ("backup", "restore", "migrate"):
             cli(command, error="usage")
@@ -79,13 +94,15 @@ def test_config(binary, home):
         assert cli("restart", "--config", custom)["ready"]
         assert cli("config", "show", "--active")["config"][key] == 8
         assert create("larger", 8)["code"] == 0
-        assert cli("restart")["ready"]
+        expect_line(ready, "restart")
+        assert cli("status")["ready"]
         assert cli("config", "show", "--active")["config"][key] == 16
         assert create("largest", 16)["code"] == 0
         cli("stop")
         assert cli("start", "--config", custom)["ready"]
         assert cli("config", "show", "--active")["config"][key] == 8
-        cli("stop")
+        expect_line("Milvus is stopped.", "stop")
+        expect_line("Milvus is stopped.", "status")
         saved = config.read_bytes()
         backup = Path(cli("config", "reset")["backup"])
         assert backup.read_bytes() == saved and not config.exists()

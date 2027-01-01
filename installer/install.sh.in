@@ -116,7 +116,6 @@ main() {
     [[ -f $bin && ! -L $bin && -O $bin && $(stat -c '%a:%h' -- "$bin") == 700:1 ]] &&
         check_file "$bin" @raw@ @engine@ ||
         fail conflict 'Refusing to run or replace a different or unsafe file at ~/.local/bin/milvus.'
-    if [[ $json == 0 ]]; then printf 'CLI: %s\n' "$bin" >&2; fi
     exec "$bin" "${start_args[@]}"
 }
 
