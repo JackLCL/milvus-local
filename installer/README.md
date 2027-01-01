@@ -1,12 +1,13 @@
 # Install and start
 
-Run the database and the [REST example](../README.md#check-with-curl) with Bash and curl. No Python environment, Docker daemon or compiler is required.
+Run the database and the [REST example](../README.md#try-a-vector-search) with Bash and curl. No Python environment, Docker daemon or compiler is required.
 
-The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. A successful start prints the endpoint and readiness.
+The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. On the public .2 build, look for `Ready true` and the `Endpoint` line.
+
+In the [.3 development build](../docs/configuration.md#try-the-development-build), `milvus` and `milvus status` show the active address once Milvus is ready.
 
 ```text
-Endpoint  http://127.0.0.1:19530
-Ready     true
+✓ Milvus is ready at http://127.0.0.1:19530
 ```
 
 ## Use the milvus command
@@ -33,7 +34,9 @@ milvus stop     # Stop and keep your data
 milvus          # Start again
 ```
 
-For scripts, `milvus status --json` returns `ready`, `uri` and `pid`. You can also call the absolute path in the installer's `cli` field.
+In .3, `milvus status` shows `Milvus is stopped.` when the server is off. If the first readiness check is still pending, it shows `Milvus is starting...`. If a previously ready server fails a check, it shows `Milvus is running but not ready.` Run `milvus logs` to investigate.
+
+For scripts, use `milvus --json` to start or reuse a server and `milvus status --json` to check it without starting it. Check the `ready` field before connecting to `uri`. A successful status command can still report a stopped server. The `cli` field gives the absolute path to the command.
 
 ## Install from a script
 

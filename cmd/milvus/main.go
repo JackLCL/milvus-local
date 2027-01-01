@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"syscall"
 )
@@ -31,6 +30,7 @@ func fail(code, message string, args ...any) error {
 }
 
 type reply struct {
+	starting     bool           // Human-readable status only. JSON keeps status and ready separate.
 	ConfigFile   string         `json:"config_file,omitempty"`
 	Config       map[string]any `json:"config,omitempty"`
 	Warnings     []string       `json:"warnings,omitempty"`
@@ -246,6 +246,7 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 	r.Status = "running"
 	if action == "status" {
 		r.Ready = p.probe(!p.Ready) == nil
+		r.starting = !p.Ready && !r.Ready
 		return r, nil
 	}
 	err = a.wait(p)
@@ -300,6 +301,19 @@ func (a install) uninstall() error {
 		}
 	}
 	return nil
+}
+
+func (r reply) lifecycleLine() string {
+	switch {
+	case r.Status == "stopped":
+		return "Milvus is stopped."
+	case r.Ready:
+		return "✓ Milvus is ready at " + r.URI
+	case r.starting:
+		return "Milvus is starting..."
+	default:
+		return "Milvus is running but not ready."
+	}
 }
 
 func main() {
@@ -362,6 +376,8 @@ func main() {
 		if r.Log != "" {
 			fmt.Fprintln(os.Stderr, "Log", r.Log)
 		}
+	case r.Status == "running" || r.Status == "stopped":
+		fmt.Fprintln(os.Stdout, r.lifecycleLine())
 	case r.Status == "version":
 		fmt.Fprintf(os.Stdout, "Milvus Local  v%s\nMilvus Core   v%s\nPlatform      %s\n", edition, version, platform)
 	case r.Status == "follow":
@@ -375,10 +391,6 @@ func main() {
 		fmt.Fprintln(os.Stdout, r.Message)
 	default:
 		fmt.Fprintf(os.Stdout, "Milvus Local v%s   Milvus Core v%s   %s\n", edition, version, r.Status)
-		if r.PID != 0 {
-			fmt.Fprintf(os.Stdout, "Endpoint  %s\nPID       %d\nReady     %s\nData      %s\n", r.URI, r.PID, strconv.FormatBool(r.Ready), a.data)
-			fmt.Fprintln(os.Stdout, "Run 'milvus stop' to stop the server.")
-		}
 		if r.Message != "" {
 			fmt.Fprintln(os.Stdout, r.Message)
 		}

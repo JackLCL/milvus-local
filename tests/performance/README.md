@@ -1,6 +1,6 @@
 # Measuring Milvus Local
 
-The [curl quickstart](../../README.md#check-with-curl) needs neither Python nor Docker. The benchmarks below use Python to generate and verify the workload.
+The [curl quickstart](../../README.md#try-a-vector-search) needs neither Python nor Docker. The benchmarks below use Python to generate and verify the workload.
 
 ## Compare the Linux x86-64 release with Standalone
 

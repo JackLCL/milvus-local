@@ -14,17 +14,6 @@ VERSION = "3.0.8-local.2"
 BASE = f"https://github.com/JackLCL/milvus-local/releases/download/v{VERSION}"
 
 
-def x86_installer(lock):
-    # Recreate the signed installer without requiring a local Milvus build.
-    body = (HERE / "install.sh.in").read_text()
-    fields = dict(local_version=VERSION, base_url=BASE, asset=lock["archive"],
-                  bytes=lock["archive_bytes"], sha256=lock["archive_digest"],
-                  raw=lock["expanded_bytes"], engine=lock["expanded_digest"])
-    for key, value in fields.items():
-        body = body.replace(f"@{key}@", str(value))
-    return body.encode()
-
-
 class LinuxInstall(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="milvus install ")
@@ -49,8 +38,10 @@ esac
 """)
         lock = json.loads((ROOT / "build/compact/lock.json").read_text())
         arm = json.loads((ROOT / "release/arm64.json").read_text())["assets"]
+        # Test the signed release independently of the next build's installer template.
+        x86 = HERE / "testdata" / f"v{VERSION}" / "install.sh"
         for name, content, expected in [
-            ("install.sh", x86_installer(lock), lock["install_sh"]),
+            ("install.sh", x86.read_bytes(), lock["install_sh"]),
             ("install-arm64.sh", (HERE / "install-arm64.sh").read_bytes(), arm["install-arm64.sh"]),
         ]:
             self.assertEqual(hashlib.sha256(content).hexdigest(), expected)
