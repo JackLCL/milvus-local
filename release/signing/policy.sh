@@ -1,5 +1,5 @@
 # Shared policy for trusted release tooling. Never source files from the asset directory.
-readonly repo=JackLCL/milvus-local tag=v3.0.8-local.2
+readonly repo=JackLCL/milvus-local tag=v3.0.8-local.3
 readonly ref="refs/tags/$tag" asset="milvus-local-$tag-linux-amd64.run"
 readonly arm_asset="milvus-local-$tag-linux-arm64.run"
 readonly workflow="$repo/.github/workflows/release.yml@$ref"

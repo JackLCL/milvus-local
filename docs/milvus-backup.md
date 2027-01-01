@@ -1,6 +1,6 @@
 # Use Milvus Backup with Milvus Local
 
-Use the official [Milvus Backup CLI](https://milvus.io/docs/milvus_backup_0_6_cli.md) for collection backups, restores and transfers. It runs separately from `milvus`. The .3 development build leaves these operations to the official tool. The signed .2 preview still has its original CLI. The examples below work with both builds.
+Use the official [Milvus Backup CLI](https://milvus.io/docs/milvus_backup_0_6_cli.md) for collection backups, restores and transfers. It runs separately from `milvus`. Starting with v3.0.8-local.3, use this tool in place of the built-in backup, restore and migration commands from .2.
 
 ## Connect to the running instance
 

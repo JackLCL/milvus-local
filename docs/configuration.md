@@ -1,31 +1,6 @@
 # Configure Milvus Local
 
-Run `milvus version` to check the **Local** revision. Both builds use Milvus Core 3.0.8. The [one-line installer](../README.md#install-and-start) delivers the .2 preview. The .3 development build adds a stable configuration file, configuration commands and live log streaming.
-
-## Configure the published preview
-
-On **v3.0.8-local.2**, start Milvus once, then create or edit `~/.milvus/current/configs/user.yaml`. Use just the native keys you want to change. For example, this limits the dimension of new vector fields.
-
-```yaml
-proxy:
-  maxDimension: 4096
-```
-
-Run `milvus restart` to load the file. Use `MILVUS_LOCAL_PORT=29530 milvus restart` to change the port. In this release the launcher sets the port and log level itself. Keep a copy of `user.yaml` outside the version directory before uninstalling or switching builds.
-
-## Try the development build
-
-Build the [current source](../BUILD.md) with `make build` on Linux x86-64. From the checkout, use the resulting `out/milvus` in a separate, private instance. The following commands affect the current shell.
-
-```bash
-export PATH="$PWD/out:$PATH"
-export MILVUS_LOCAL_HOME="$(mktemp -d "$HOME/.milvus-dev.XXXXXXXX")"
-milvus version
-milvus config set proxy.port 29530
-milvus
-```
-
-Choose a free port. Keep the printed data directory and use the same `MILVUS_LOCAL_HOME` for every command, including `stop`. In a new shell, set the variable to that existing instance directory instead of creating another one. The preview enforces build ownership of the instance. To move data between builds, use [Milvus Backup](milvus-backup.md#move-to-another-instance) and verify the copy before retiring the original. Keep the previous binary and instance intact.
+The [Linux installer](../README.md#install-and-start) ships v3.0.8-local.3 with native Milvus YAML, CLI configuration commands and live logs. Run `milvus version` to check your build. If your installation still uses `current/configs/user.yaml` from .2, follow the [upgrade guide](upgrade.md) before transferring overrides.
 
 ## Use native YAML
 

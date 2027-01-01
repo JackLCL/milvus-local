@@ -10,7 +10,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SCRIPT = (ROOT / "install-linux.sh").read_text()
-VERSION = "3.0.8-local.2"
+VERSION = "3.0.8-local.3"
 BASE = f"https://github.com/JackLCL/milvus-local/releases/download/v{VERSION}"
 
 

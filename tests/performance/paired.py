@@ -127,7 +127,7 @@ def local(d, record, package):
         info = call()
         record["launch_s"] = clock() - start
         pid = info["pid"]
-        assert info["local_version"] == "3.0.8-local.2" and info["ready"]
+        assert info["local_version"] == "3.0.8-local.3" and info["ready"]
         assert (
             info["uri"] == f"http://127.0.0.1:{port}"
             and Path(info["data"]) == d / "instance/data"
@@ -262,7 +262,7 @@ def run(name, run_id, base, queries, truth, digest, package, dest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "package", type=Path, help="Verified v3.0.8-local.2 Linux amd64 .run file"
+        "package", type=Path, help="Verified v3.0.8-local.3 Linux amd64 .run file"
     )
     parser.add_argument("output", type=Path, help="A new output directory")
     args = parser.parse_args()

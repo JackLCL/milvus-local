@@ -9,7 +9,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 REPO = "JackLCL/milvus-local"
-TAG = "v3.0.8-local.2"
+TAG = "v3.0.8-local.3"
 ASSET = f"milvus-local-{TAG}-linux-amd64.run"
 REF = f"refs/tags/{TAG}"
 WORKFLOW = f"{REPO}/.github/workflows/release.yml@{REF}"

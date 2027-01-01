@@ -1,13 +1,13 @@
 {
   "assets": {
-    "install-arm64.sh": "51a4c6b5be05ad7edea1d520e3d976049b977e5fd5001140917daed7f3901902",
+    "install-arm64.sh": "6aa3ce58567186f438a6ac47aaec5f7b37d372f3770117195b638c0e3e9c167b",
     "lindera-ipadic-3.0.8-arm64.bin.gz": "2191c599172401451441bb614825f451dc18840a0f70ea5e477f4f14ee49744a",
     "lindera-ko-dic-3.0.8-arm64.bin.gz": "e06ecd994d40bc7ae67ebbdf79c796c295be000b53688b89aa3041f5dd3077f6",
     "lingua-3.0.8-arm64.bin": "4c86e77a58214d7d74259c5ccea28460ffb174f30c9c57592bbc0e037bb09c6a",
-    "milvus-local-v3.0.8-local.2-linux-arm64-notices.tar.gz": "9d835d508339e96c95e287f8ebb5882e46fc7571751346d68c74c7674c074923",
-    "milvus-local-v3.0.8-local.2-linux-arm64-sources.tar.gz": "2890d3b15e60e7dd6f6e32e71b55db6fb1646ecdbdb99790d7fde601cfc24519",
-    "milvus-local-v3.0.8-local.2-linux-arm64.run": "24235676e05881505d57db3776a661111314562b9fb409fe185c44470b559787"
+    "milvus-local-v3.0.8-local.3-linux-arm64-notices.tar.gz": "8eaec7b58f1127aa76a731a51e55850eb33b45617846bfb2ab7e96dd77332791",
+    "milvus-local-v3.0.8-local.3-linux-arm64-sources.tar.gz": "809ce40e4e00d92986bd40211be0d5742b04024470f74225cec899131b8db7b6",
+    "milvus-local-v3.0.8-local.3-linux-arm64.run": "88332bea5c4fd19e5f9529ffb3ba8647a275a944aa2f0704032df56d33386bf1"
   },
-  "installed_bytes": 546454960,
-  "installed_sha256": "3cc9d989fdf2def24a2eb858f4d396f672cc4f9be97f2c2f366d376adae3d477"
+  "installed_bytes": 546717104,
+  "installed_sha256": "7e6e369b3126fa828539d3d43e8376b9b05ebc9126f75e3685deac9f847d69e3"
 }

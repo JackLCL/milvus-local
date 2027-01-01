@@ -12,13 +12,13 @@ if length != 1 then error("expected one verified attestation") else .[0].verific
   $cert.runnerEnvironment == "github-hosted" and $cert.buildTrigger == "push" and
   $cert.buildSignerDigest == "@COMMIT@" and
   $cert.sourceRepositoryDigest == "@COMMIT@" and
-  $cert.sourceRepositoryRef == "refs/tags/v3.0.8-local.2" and
-  $cert.subjectAlternativeName == "https://github.com/JackLCL/milvus-local/.github/workflows/release.yml@refs/tags/v3.0.8-local.2" and
+  $cert.sourceRepositoryRef == "refs/tags/v3.0.8-local.3" and
+  $cert.subjectAlternativeName == "https://github.com/JackLCL/milvus-local/.github/workflows/release.yml@refs/tags/v3.0.8-local.3" and
   (.verifiedTimestamps | length) >= 1 and
   $s.predicateType == "https://github.com/JackLCL/milvus-local/releases/attestation/v1" and
   $s.predicate == {
     "kind":"verified-release", "build":"external-build", "manifest":"SHA256SUMS.all",
-    "manifestSha256":"@MANIFEST@", "tag":"v3.0.8-local.2", "releaseCommit":"@COMMIT@"
+    "manifestSha256":"@MANIFEST@", "tag":"v3.0.8-local.3", "releaseCommit":"@COMMIT@"
   } and
   ($s.subject | length) >= 4 and ($s.subject | length) <= 1024 and
   all($s.subject[]; (.digest | keys) == ["sha256"] and

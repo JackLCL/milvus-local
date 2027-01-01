@@ -1,6 +1,6 @@
 # Signed release verification for Linux x86-64 and ARM64
 
-These tools cover Milvus Local v3.0.8-local.2. The standard installer checks package bytes using its embedded digest. Strict verification also checks who authorized those bytes and which source revision contained the release policy.
+These tools cover Milvus Local v3.0.8-local.3. The standard installer checks package bytes using its embedded digest. Strict verification also checks who authorized those bytes and which source revision contained the release policy.
 
 ## Verify before installing
 
@@ -30,9 +30,9 @@ Transfer that file through an authenticated channel. Set `MILVUS_TRUSTED_ROOT` t
 
 ## Maintainer procedure
 
-1. Assemble a flat, private directory. Keep the original two lines of `SHA256SUMS` for `install.sh` and `milvus-local-v3.0.8-local.2-linux-amd64.run`, in that order. These two lines are for x86-64 compatibility. Both CPU architectures use the full manifest for signed verification. Include each distributable file, including `SHA256SUMS`, in `SHA256SUMS.all`. Exclude `SHA256SUMS.all` itself and the later `bundle.jsonl`. Use lowercase SHA-256, two spaces, a safe basename, and LF per line. Only names matching `[A-Za-z0-9][A-Za-z0-9._+-]{0,199}` are accepted. Use at most 1,023 listed files.
+1. Assemble a flat, private directory. Keep the original two lines of `SHA256SUMS` for `install.sh` and `milvus-local-v3.0.8-local.3-linux-amd64.run`, in that order. These two lines are for x86-64 compatibility. Both CPU architectures use the full manifest for signed verification. Include each distributable file, including `SHA256SUMS`, in `SHA256SUMS.all`. Exclude `SHA256SUMS.all` itself and the later `bundle.jsonl`. Use lowercase SHA-256, two spaces, a safe basename, and LF per line. Only names matching `[A-Za-z0-9][A-Za-z0-9._+-]{0,199}` are accepted. Use at most 1,023 listed files.
 2. Review every file and its digest independently. Record the reviewed SHA-256 of `SHA256SUMS.all` as a single lowercase hexadecimal line with a final LF in `release/approved-manifest.sha256` in the release commit. Do not derive the approval from a downloaded draft during signing. Avoid self-reference in generated source archives.
-3. Run preflight and the offline tests below. Stage only the reviewed files and both manifests as a GitHub **draft** with the pending tag `v3.0.8-local.2`. Leave the draft unpublished. Protect the release tag against unauthorized creation or movement.
+3. Run preflight and the offline tests below. Stage only the reviewed files and both manifests as a GitHub **draft** with the pending tag `v3.0.8-local.3`. Leave the draft unpublished. Protect the release tag against unauthorized creation or movement.
 4. Once approved for issuance, push that exact tag at the reviewed commit. The [workflow](../../.github/workflows/release.yml) runs on GitHub-hosted Ubuntu. It reads the draft with the job token, verifies names, GitHub digests and local hashes, and uses [actions/attest](https://github.com/actions/attest) with OIDC. The custom predicate records verification of an externally built release. It makes no claim about compilation by this runner. **Signing can make artifact names and hashes public** through GitHub and Sigstore even while the release remains a draft.
 5. The workflow validates its own statement, rechecks the draft ID and every asset, and attaches only `bundle.jsonl`. It has no publish, overwrite or delete step. Review the successful workflow and verify the complete downloaded draft before separately authorizing publication. No other process should modify or publish the draft while signing is in progress.
 

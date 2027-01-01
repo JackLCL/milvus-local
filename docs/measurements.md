@@ -1,6 +1,6 @@
 # Milvus Local and Standalone on Linux x86-64
 
-[Install and start](../README.md#install-and-start) · [Reproduce this comparison](../tests/performance/README.md#compare-the-linux-x86-64-release-with-standalone)
+[Install and start](../README.md#install-and-start) · [Reproduce this comparison](https://github.com/JackLCL/milvus-local/blob/0b8a07b75dc6a9dd2f1285b71f9ee539867418ff/tests/performance/README.md#compare-the-linux-x86-64-release-with-standalone)
 
 The [Milvus Local v3.0.8-local.2 release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) is **89.79 MB** to download. On the same machine, an empty Local instance used **131.4 MiB** of resident memory on average. The three services in Milvus Standalone 3.0.8 used **522.9 MiB** together.
 
@@ -19,7 +19,7 @@ The Local package expands to one **621.45 MB** executable. Extraction took **3.3
 <details>
 <summary>How we counted download bytes</summary>
 
-For Local we used the published `milvus-local-v3.0.8-local.2-linux-amd64.run` file (89,790,936 bytes). Its size and SHA-256 match the [compact build lock](../build/compact/lock.json). A [default build from source](../BUILD.md) uses different native libraries.
+For Local we used the published `milvus-local-v3.0.8-local.2-linux-amd64.run` file (89,790,936 bytes). Its size and SHA-256 match the [compact build lock](https://github.com/JackLCL/milvus-local/blob/v3.0.8-local.2/build/compact/lock.json). A [default build from source](../BUILD.md) uses different native libraries.
 
 For Standalone we added the compressed layer sizes from the three Linux x86-64 image manifests, counting each digest once.
 

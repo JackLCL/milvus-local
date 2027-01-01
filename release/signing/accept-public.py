@@ -15,7 +15,7 @@ import tempfile
 import time
 
 HERE = Path(__file__).resolve().parent
-URL = "https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh"
+URL = "https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3/install.sh"
 COL = "public_installer_acceptance"
 ROWS = [
     dict(id=1, vector=[1.0, 0.0, 0.0, 0.0], label="first"),
@@ -84,14 +84,14 @@ def exercise(home, commit, log):
         reply = json.loads(p.stdout)
         require(
             reply.get("version") == "3.0.8"
-            and reply.get("local_version") == "3.0.8-local.2"
+            and reply.get("local_version") == "3.0.8-local.3"
             and reply.get("platform") == "linux/amd64",
             "unexpected binary version",
         )
         if action == "install":
             m = re.findall(r"^Verified package SHA256: ([0-9a-f]{64})$", p.stderr, re.M)
             a = re.findall(
-                r"^Verified release v3\.0\.8-local\.2, commit ([0-9a-f]{40}), manifest "
+                r"^Verified release v3\.0\.8-local\.3, commit ([0-9a-f]{40}), manifest "
                 r"([0-9a-f]{64}), scope runtime\.$",
                 p.stderr,
                 re.M,
