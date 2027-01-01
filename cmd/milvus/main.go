@@ -35,12 +35,7 @@ type reply struct {
 	Config       map[string]any `json:"config,omitempty"`
 	Warnings     []string       `json:"warnings,omitempty"`
 	CLI          string         `json:"cli,omitempty"`
-	Stage        string         `json:"target_prefix,omitempty"`
-	Backup       string         `json:"backup,omitempty"`
-	Format       string         `json:"format,omitempty"`
-	Name         string         `json:"name,omitempty"`
-	JobID        string         `json:"job_id,omitempty"`
-	Collections  int            `json:"collections,omitempty"`
+	ConfigBackup string         `json:"backup,omitempty"`
 	Status       string         `json:"status"`
 	Ready        bool           `json:"ready"`
 	URI          string         `json:"uri,omitempty"`
@@ -131,8 +126,7 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 		}
 		args = nil
 	}
-	transfer := action == "backup" || action == "migrate" || action == "restore"
-	if !transfer && len(args) > 0 && !(action == "update" && len(args) == 1) {
+	if len(args) > 0 && !(action == "update" && len(args) == 1) {
 		return r, fail("usage", usage)
 	}
 	// Legacy script installers have a different interface from self-extracting ELF packages.
@@ -177,9 +171,6 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 	defer control.Close()
 	if active, err := os.Readlink(filepath.Join(a.root, "current")); err != nil || active != a.release {
 		return r, fail("changed", "Installation changed, retry with the current milvus command")
-	}
-	if transfer {
-		return a.transfer(action, args)
 	}
 	switch action {
 	case "version", "--version", "-v":
@@ -276,28 +267,14 @@ func (a install) binPath() (string, error) {
 func (a install) uninstall() error {
 	// The portable launcher is owned by its caller and has no installed link.
 	portable := bareInstall != nil && strings.HasPrefix(filepath.Base(a.release), "portable-")
-	var bin string
 	if !portable {
-		path, e := a.binPath()
+		bin, e := a.binPath()
 		if e != nil {
 			return e
 		}
-		if target, e := os.Readlink(path); e != nil || target != filepath.Join(a.root, "current", "milvus") {
-			return fail("bad_link", "Refusing to remove unrelated command %s", path)
+		if target, e := os.Readlink(bin); e != nil || target != filepath.Join(a.root, "current", "milvus") {
+			return fail("bad_link", "Refusing to remove unrelated command %s", bin)
 		}
-		bin = path
-	}
-	// Only unlink the pinned tool. Do not recursively remove a user cache.
-	home, e := os.OpenRoot(a.root)
-	if e != nil {
-		return e
-	}
-	defer home.Close()
-	tool := filepath.Join("tools", backupToolName, backupToolVersion, backupToolName)
-	if e = home.Remove(tool); e != nil && !errors.Is(e, os.ErrNotExist) {
-		return e
-	}
-	if !portable {
 		if e := os.Remove(bin); e != nil {
 			return e
 		}
@@ -382,9 +359,6 @@ func main() {
 		_ = json.NewEncoder(os.Stdout).Encode(r)
 	case err != nil:
 		fmt.Fprintf(os.Stderr, "Milvus Local [%s] %s\n", r.Code, r.Message)
-		if r.Stage != "" {
-			fmt.Fprintln(os.Stderr, "Target staging prefix", r.Stage)
-		}
 		if r.Log != "" {
 			fmt.Fprintln(os.Stderr, "Log", r.Log)
 		}
@@ -404,9 +378,6 @@ func main() {
 		if r.PID != 0 {
 			fmt.Fprintf(os.Stdout, "Endpoint  %s\nPID       %d\nReady     %s\nData      %s\n", r.URI, r.PID, strconv.FormatBool(r.Ready), a.data)
 			fmt.Fprintln(os.Stdout, "Run 'milvus stop' to stop the server.")
-		}
-		if r.Stage != "" {
-			fmt.Fprintln(os.Stdout, "Target staging prefix", r.Stage)
 		}
 		if r.Message != "" {
 			fmt.Fprintln(os.Stdout, r.Message)

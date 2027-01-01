@@ -79,7 +79,7 @@ func TestConfigLifecycle(t *testing.T) {
 		}
 	}
 	r = runConfig(t, a, "reset")
-	if saved != readYAML(t, r.Backup) {
+	if saved != readYAML(t, r.ConfigBackup) {
 		t.Fatal("lost backup")
 	}
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
@@ -91,7 +91,7 @@ func TestConfigLifecycle(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(a.data, "instance.json")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("config commands initialized the database")
 	}
-	for _, file := range []string{r.Backup, path} {
+	for _, file := range []string{r.ConfigBackup, path} {
 		if file == path {
 			runConfig(t, a, "set", "log.level", "info")
 		}

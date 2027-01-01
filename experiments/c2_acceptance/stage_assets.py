@@ -78,9 +78,7 @@ def stage(workspace):
     for dep in (
         "benchmark",
         "tests/sdk",
-        "tests/backup",
         "out",
-        "migration",
         ".cache/testsdk",
         ".cache/backup-tool",
     ):

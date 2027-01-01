@@ -14,20 +14,13 @@ import (
 func TestHelpForAgents(t *testing.T) {
 	for _, flag := range []string{"--help", "help", "-h"} {
 		text := helpText([]string{flag})
-		for _, want := range []string{"milvus --json", "milvus stop", "milvus status", "backup --help"} {
+		for _, want := range []string{"milvus --json", "milvus stop", "milvus status", "config --help"} {
 			if !strings.Contains(text, want) {
 				t.Fatal("missing", want)
 			}
 		}
 	}
-	for _, op := range []string{"backup", "restore", "migrate"} {
-		for _, args := range [][]string{{op, "-h"}, {op, "--help"}, {"help", op}} {
-			if helpText(args) != transferHelp {
-				t.Fatal(args)
-			}
-		}
-	}
-	for _, args := range [][]string{nil, {"backup", "help"}, {"migrate", "--cloud", "help"}, {"stop"}, {"restore"}} {
+	for _, args := range [][]string{nil, {"stop"}, {"config", "show"}, {"logs", "-f"}} {
 		if helpText(args) != "" {
 			t.Fatal("changed command interpretation", args)
 		}
@@ -36,8 +29,8 @@ func TestHelpForAgents(t *testing.T) {
 
 func TestLifecycleCommands(t *testing.T) {
 	a := configFixture(t)
-	for _, name := range []string{"up", "down"} {
-		for _, args := range [][]string{{name}, {name, "--help"}, {"help", name}} {
+	for _, name := range []string{"up", "down", "backup", "restore", "migrate"} {
+		for _, args := range [][]string{{name}, {name, "-h"}, {name, "--help"}, {"help", name}} {
 			if helpText(args) != "" {
 				t.Fatalf("unexpected help for %v", args)
 			}
@@ -50,6 +43,9 @@ func TestLifecycleCommands(t *testing.T) {
 	}
 
 	overview := helpText([]string{"--help"})
+	if regexp.MustCompile(`\b(backup|restore|migrate)\b`).MatchString(overview) {
+		t.Fatal("unexpected data transfer commands in help", overview)
+	}
 	if !strings.HasPrefix(overview, "milvus [--config FILE] [--json]\n") {
 		t.Fatal("expected the default invocation first", overview)
 	}

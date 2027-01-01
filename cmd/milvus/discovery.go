@@ -14,14 +14,13 @@ const (
 	usage        = startUsage + "\n" + statusUsage + "\n" + stopUsage + "\n" + restartUsage + `
 milvus logs [-f | --follow | --json]
 milvus config <show|validate|set|edit|reset> [--json]
-milvus <backup|restore|migrate> [options] [--json]
 milvus version [--json]
 milvus update [local.run] [--json]
 milvus uninstall [--json]`
 )
 
 // Keep help available even before installing or while another command owns
-// the instance lock. A request for transfer help must never fetch a tool.
+// the instance lock.
 func helpText(args []string) string {
 	flag := func(s string) bool { return s == "-h" || s == "--help" }
 	if len(args) == 1 && (flag(args[0]) || args[0] == "help") {
@@ -30,7 +29,7 @@ func helpText(args []string) string {
 Run milvus to start or reuse the local server. The default endpoint is http://127.0.0.1:19530.
 Use milvus --json for the CLI path, endpoint, PID and readiness.
 Set MILVUS_LOCAL_PORT=auto to select a free port if the SDK port is busy.
-Use milvus config --help for YAML settings and milvus backup --help for data transfers.`
+Use milvus config --help for YAML settings.`
 	}
 	if len(args) == 2 {
 		var name string
@@ -53,8 +52,6 @@ Use milvus config --help for YAML settings and milvus backup --help for data tra
 			return stopUsage + "\nShut down cleanly and keep your data."
 		case "restart":
 			return restartUsage + "\nRestart the same instance. Use --config for this launch only."
-		case "backup", "restore", "migrate":
-			return transferHelp
 		}
 	}
 	return ""

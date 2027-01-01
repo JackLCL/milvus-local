@@ -49,7 +49,7 @@ def main(out):
         for key in ('local_version', 'version', 'platform'):
             assert info[key]==manifest[key]==release[key]
             r[key]=info[key]
-        assert info['local_version']==info['version']+'-local.2'
+        assert info['local_version']==info['version']+'-local.3'
         assert info['platform']=='linux/amd64'
         assert asset.name==f"milvus-local-v{info['local_version']}-linux-amd64.run"
         assert run(exe,'--version').stdout.split()==[

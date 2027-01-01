@@ -14,4 +14,4 @@ The [project license](LICENSE) covers Milvus Local. Upstream code and libraries 
 
 Keep the matching source and any required relinking materials with each build. For native libraries, check both shared and static inputs, including GEOS and GNU libiconv.
 
-Milvus Backup and the Lingua language resources are fetched separately. Their upstream terms also apply when those resources are mirrored or bundled.
+Local fetches Lingua language resources on demand. [Milvus Backup](docs/milvus-backup.md) is an independent tool. The acceptance suite uses the official binary as a test dependency. Upstream terms apply when mirroring or bundling these components.

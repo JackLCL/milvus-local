@@ -214,7 +214,7 @@ func (a install) configCommand(args []string) (reply, error) {
 		if e = os.Remove(path); e != nil {
 			return r, e
 		}
-		r.Backup = name
+		r.ConfigBackup = name
 		r.Message = "Configuration reset. Backup: " + name + ". Run milvus restart to apply."
 		return r, nil
 	default:

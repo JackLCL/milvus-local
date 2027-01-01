@@ -2,7 +2,7 @@
 # Fetch the optional official test tool only. No root access or PATH changes.
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Linux amd64 only' >&2; exit 1; }
 [[ ! -L .cache && ! -L .cache/backup-tool ]]
 mkdir -p .cache/backup-tool

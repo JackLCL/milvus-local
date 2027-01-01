@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"/..
 umask 077
 bash tests/sdk/prepare.sh
-bash tests/backup/prepare.sh
+bash tests/fixtures/migration/prepare.sh
 mkdir -p out/compact-v2
 model=lingua-3.0.8-amd64.bin
 if [[ ! -e out/compact-v2/$model ]];then

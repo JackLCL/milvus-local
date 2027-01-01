@@ -101,9 +101,6 @@ The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**.
 | `milvus restart` | Stop and start the same instance. |
 | `milvus logs` | Print the last 80 lines, up to 64 KiB. |
 | `milvus logs -f` | **.3** Follow the log across restarts. Press Ctrl-C to exit. |
-| `milvus backup ./saved` | Save a [backup](migration/MILVUS_BACKUP.md) in a new directory. |
-| `milvus restore ./saved --suffix _copy` | Restore a copy under new collection names. |
-| `milvus migrate --help` | Show [migration options](migration/MILVUS_BACKUP.md#migrate-to-standalone-or-a-kubernetes-operator-cluster) for another deployment. |
 | `milvus update` | Show manual upgrade guidance. The command does not download a new release. |
 | `milvus uninstall` | Stop the server and remove the installed runtime. Keep data and the portable executable. |
 | `milvus --help` · `milvus version` | List commands or print the Local and Milvus Core versions. |
@@ -145,9 +142,9 @@ See the [configuration guide](docs/configuration.md) for a working YAML example,
 
 On Linux x86-64, an empty database used **131.4 MiB of resident memory** on average in our [two test runs](docs/measurements.md).
 
-This [developer preview](release/README.md) runs Milvus 3.0.8. Use Bash, curl, a Linux kernel with 4 KiB pages and a home directory that allows executables. Allow space for data, indexes and logs. [Language resources](release/README.md#optional-features) and [backup tools](migration/MILVUS_BACKUP.md) download only when used.
+This [developer preview](release/README.md) runs Milvus 3.0.8. Use Bash, curl, a Linux kernel with 4 KiB pages and a home directory that allows executables. Allow space for data, indexes and logs. [Language resources](release/README.md#optional-features) download only when used.
 
-[Ports and data](installer/README.md#choose-a-port-and-data-directory) · [Install offline](release/README.md) · [Back up and migrate](migration/MILVUS_BACKUP.md)
+[Ports and data](installer/README.md#choose-a-port-and-data-directory) · [Install offline](release/README.md) · [Milvus Backup](docs/milvus-backup.md)
 
 ## For developers
 
