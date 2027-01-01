@@ -23,17 +23,13 @@ milvus
 milvus status
 ```
 
-On the public build (.2), look for `Ready true`. In the [.3 development build](docs/configuration.md#try-the-development-build), both commands print one line when ready.
-
-```text
-✓ Milvus is ready at http://127.0.0.1:19530
-```
+When you see `Ready true`, connect to the address shown.
 
 Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command)
 
-[![Install Milvus Local on Linux, then preview status, stop, start and restart in the .3 development build.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
+[![Install Milvus Local on Linux, check its status, stop it and start it again.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
-[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download the Linux preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
+[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
 
 ## Try a vector search
 
@@ -101,7 +97,10 @@ For a custom endpoint, replace the final `python` with `python - --uri http://12
 
 ## CLI reference
 
-The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**. Check your build with `milvus version`. Commands marked **.3** require the [v3.0.8-local.3 development build](docs/configuration.md#try-the-development-build).
+Run `milvus version` to check your build. When Milvus is ready, `milvus` and `milvus status` show the same result.
+
+- The [Linux installer](#install-and-start) ships **v3.0.8-local.2**, which shows `Endpoint` and `Ready true` on separate lines.
+- The [**v3.0.8-local.3** development build](docs/configuration.md#try-the-development-build) prints one line, such as `✓ Milvus is ready at http://127.0.0.1:19530`. Commands marked **.3** below require this build.
 
 | Command | What it does |
 |---|---|
