@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -30,6 +31,38 @@ func TestHelpForAgents(t *testing.T) {
 		if helpText(args) != "" {
 			t.Fatal("changed command interpretation", args)
 		}
+	}
+}
+
+func TestLifecycleCommands(t *testing.T) {
+	a := configFixture(t)
+	for _, name := range []string{"up", "down"} {
+		for _, args := range [][]string{{name}, {name, "--help"}, {"help", name}} {
+			if helpText(args) != "" {
+				t.Fatalf("unexpected help for %v", args)
+			}
+			_, err := a.command(args, true)
+			var p *problem
+			if !errors.As(err, &p) || p.Code != "usage" {
+				t.Fatalf("%v returned %v, want usage error", args, err)
+			}
+		}
+	}
+
+	overview := helpText([]string{"--help"})
+	if !strings.HasPrefix(overview, "milvus [--config FILE] [--json]\n") {
+		t.Fatal("expected the default invocation first", overview)
+	}
+	for _, op := range []string{"start", "status", "stop", "restart"} {
+		text := helpText([]string{op, "--help"})
+		line, _, _ := strings.Cut(text, "\n")
+		if line == "" || !strings.Contains(overview, line+"\n") || text != helpText([]string{"help", op}) {
+			t.Fatalf("inconsistent help for %s: %q", op, text)
+		}
+	}
+	aliases := regexp.MustCompile(`\bmilvus (start|up|down)\b`)
+	if match := aliases.FindString(overview + "\n" + configHelp); match != "" {
+		t.Fatalf("unexpected alias in help: %s", match)
 	}
 }
 

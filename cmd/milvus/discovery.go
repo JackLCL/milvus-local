@@ -6,15 +6,31 @@ import (
 	"path/filepath"
 )
 
+const (
+	startUsage   = "milvus [--config FILE] [--json]"
+	statusUsage  = "milvus status [--json]"
+	stopUsage    = "milvus stop [--json]"
+	restartUsage = "milvus restart [--config FILE] [--json]"
+	usage        = startUsage + "\n" + statusUsage + "\n" + stopUsage + "\n" + restartUsage + `
+milvus logs [-f | --follow | --json]
+milvus config <show|validate|set|edit|reset> [--json]
+milvus <backup|restore|migrate> [options] [--json]
+milvus version [--json]
+milvus update [local.run] [--json]
+milvus uninstall [--json]`
+)
+
 // Keep help available even before installing or while another command owns
 // the instance lock. A request for transfer help must never fetch a tool.
 func helpText(args []string) string {
 	flag := func(s string) bool { return s == "-h" || s == "--help" }
 	if len(args) == 1 && (flag(args[0]) || args[0] == "help") {
-		return usage + "\n\nRun milvus to start or reuse a local server. Default endpoint is http://127.0.0.1:19530.\n" +
-			"Use milvus --json for the CLI path, endpoint, PID and readiness.\nSet MILVUS_LOCAL_PORT=auto to select a free port if the SDK port is busy.\n" +
-			"Use milvus status --json to check it and milvus stop to shut down safely.\n" +
-			"Use milvus config --help for YAML settings and milvus backup --help for data transfers."
+		return usage + `
+
+Run milvus to start or reuse the local server. The default endpoint is http://127.0.0.1:19530.
+Use milvus --json for the CLI path, endpoint, PID and readiness.
+Set MILVUS_LOCAL_PORT=auto to select a free port if the SDK port is busy.
+Use milvus config --help for YAML settings and milvus backup --help for data transfers.`
 	}
 	if len(args) == 2 {
 		var name string
@@ -29,8 +45,14 @@ func helpText(args []string) string {
 			return configHelp
 		case "logs":
 			return "milvus logs [--json] shows the last 80 lines (up to 64 KiB). Use milvus logs -f or --follow to stream until Ctrl-C."
-		case "start", "restart", "up":
-			return "milvus [start|restart|up] [--config FILE] [--json]\nUse --config for this launch only. Run milvus config --help for persistent settings."
+		case "start":
+			return startUsage + "\nRun milvus to start or reuse the local server. Use --config for one launch while stopped."
+		case "status":
+			return statusUsage + "\nCheck readiness, endpoint, process ID and data directory."
+		case "stop":
+			return stopUsage + "\nShut down cleanly and keep your data."
+		case "restart":
+			return restartUsage + "\nRestart the same instance. Use --config for this launch only."
 		case "backup", "restore", "migrate":
 			return transferHelp
 		}

@@ -167,7 +167,7 @@ func TestValidateRejectsInvalidOrAmbiguousInput(t *testing.T) {
 	if _, err := readConfig(path, true); err == nil {
 		t.Fatal("accepted symlink")
 	}
-	for _, args := range [][]string{{"start", "--config"}, {"--config="}, {"restart", "bad"}, {"down", "--config", path}} {
+	for _, args := range [][]string{{"start", "--config"}, {"--config="}, {"restart", "bad"}, {"stop", "--config", path}} {
 		if _, err := a.command(args, true); err == nil {
 			t.Fatal(args)
 		}

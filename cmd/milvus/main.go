@@ -19,10 +19,6 @@ const version = "3.0.8"
 // Keep the server/SDK version unchanged when revising the Local distribution.
 const edition = version + "-local.3"
 const platform = runtime.GOOS + "/" + runtime.GOARCH
-const usage = `milvus [start|up|restart] [--config FILE] [--json]
-milvus [stop|down|status|logs|version|backup|restore|migrate|update [local.run]|uninstall] [--json]
-milvus logs [-f|--follow]
-milvus config <show|validate|set|edit|reset> [--json]`
 
 type problem struct {
 	Code    string
@@ -115,10 +111,6 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 		action, args = args[0], args[1:]
 	}
 	switch action {
-	case "up":
-		action = "start"
-	case "down":
-		action = "stop"
 	case "logs":
 		if len(args) == 1 && (args[0] == "--follow" || args[0] == "-f") {
 			if jsonMode {

@@ -95,12 +95,11 @@ The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**.
 
 | Command | What it does |
 |---|---|
-| `milvus` or `milvus start` | Start Milvus or reuse the running server. |
+| `milvus` | Start Milvus or reuse the running server. |
 | `milvus status` | Check readiness, endpoint, process ID and data directory. |
 | `milvus stop` | Shut down cleanly and keep your data. |
 | `milvus restart` | Stop and start the same instance. |
 | `milvus logs` | Print the last 80 lines, up to 64 KiB. |
-| `milvus up` · `milvus down` | **.3** Short aliases for start and stop. |
 | `milvus logs -f` | **.3** Follow the log across restarts. Press Ctrl-C to exit. |
 | `milvus backup ./saved` | Save a [backup](migration/MILVUS_BACKUP.md) in a new directory. |
 | `milvus restore ./saved --suffix _copy` | Restore a copy under new collection names. |
@@ -131,7 +130,8 @@ milvus restart
 | `milvus config edit` | Edit a temporary copy and validate it before saving. |
 | `milvus config set KEY VALUE` | Save one dotted key without rewriting the bundled defaults. |
 | `milvus config validate --config ./milvus.yaml` | Check an existing file before use. Omit `--config` to check the default file. |
-| `milvus restart --config ./milvus.yaml` | Use a different YAML file for this launch. Also available with `milvus start`. |
+| `milvus --config ./milvus.yaml` | Start a stopped server with a different YAML file for one launch. |
+| `milvus restart --config ./milvus.yaml` | Restart a running server with a different YAML file for one launch. |
 | `milvus config reset` | Back up and remove `config.yaml`. Restart to apply. |
 
 See the [configuration guide](docs/configuration.md) for a working YAML example, settings controlled by Local, precedence and the [published .2 configuration path](docs/configuration.md#configure-the-published-preview).

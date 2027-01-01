@@ -1,6 +1,6 @@
 # Configure Milvus Local
 
-Run `milvus version` to check the **Local** revision. Both builds use Milvus Core 3.0.8. The [one-line installer](../README.md#install-and-start) delivers the .2 preview. The .3 development build adds a stable file, configuration commands, `up`, `down` and log following.
+Run `milvus version` to check the **Local** revision. Both builds use Milvus Core 3.0.8. The [one-line installer](../README.md#install-and-start) delivers the .2 preview. The .3 development build adds a stable configuration file, configuration commands and live log streaming.
 
 ## Configure the published preview
 
@@ -59,7 +59,9 @@ milvus config show --config ./milvus.yaml
 milvus restart --config ./milvus.yaml
 ```
 
-For a stopped server use `milvus start --config ./milvus.yaml`. Passing a file to `start` while a server is running returns an error so the file cannot be silently ignored. A plain `milvus` reuses the running process.
+When the server is stopped, run `milvus --config ./milvus.yaml`. If the server is already running, `milvus` reuses the process and `milvus --config ./milvus.yaml` returns an error. Use `milvus restart --config ./milvus.yaml` to apply the file.
+
+Existing scripts that call `milvus start` continue to work with the same options as `milvus`.
 
 **The selected file replaces the usual `config.yaml` for that launch.** Include any required authentication settings in it. A plain `milvus restart` returns to the usual file. To keep the settings, use `milvus config edit` to save them in the instance configuration. Use a regular file of at most 4 MiB with a single YAML mapping. The CLI rejects symlinks, duplicate keys and ambiguous combinations such as a nested `proxy.port` and a literal `proxy.port` in the same file.
 

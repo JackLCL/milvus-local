@@ -20,7 +20,7 @@ milvus config reset [--json]
 The default file is $MILVUS_LOCAL_HOME/config.yaml (normally ~/.milvus/config.yaml).
 Show previews the next launch. Use --active for the running launch settings.
 Set and edit validate before saving. Reset backs up the file. Run milvus restart to apply.
-Use milvus start --config FILE to select another YAML file for one launch.`
+For one launch, use milvus --config FILE when stopped or milvus restart --config FILE when running.`
 
 func printConfig(values map[string]any) error {
 	enc := yaml.NewEncoder(os.Stdout)
