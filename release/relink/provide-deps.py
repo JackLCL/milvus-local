@@ -6,7 +6,7 @@ import mmap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BASE = "6627a41b4b9a72dbd95f5603a71844a0a9b96d06d1fac2819aae99d2e154d2c0"
+BASE = "86ec6118ce29cfc0bbc73f647c2b9c37027f3ae2054733091d47792a35da5952"
 MODEL = "528281446dd2eda498bde3448b7c0a6badf05551e1b8cdb23625d40733c76ef3"
 TANTIVY = "objects/261/libtantivy_binding.a"
 

@@ -37,7 +37,7 @@ runs:
             "build": "external-build",
             "manifest": "SHA256SUMS.all",
             "manifestSha256": "${{ inputs.approved-manifest-sha256 }}",
-            "tag": "v3.0.8-local.2",
+            "tag": "v3.0.8-local.3",
             "releaseCommit": "${{ github.sha }}"
           }
     - name: Verify the new attestation and every release asset

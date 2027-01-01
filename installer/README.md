@@ -2,9 +2,9 @@
 
 Run the database and the [REST example](../README.md#try-a-vector-search) with Bash and curl. No Python environment, Docker daemon or compiler is required.
 
-The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. On the public .2 build, look for `Ready true` and the `Endpoint` line.
+The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. For an existing .2 installation, follow the [upgrade guide](../docs/upgrade.md) first.
 
-In the [.3 development build](../docs/configuration.md#try-the-development-build), `milvus` and `milvus status` show the active address once Milvus is ready.
+Once the server is ready, `milvus` and `milvus status` show the active address.
 
 ```text
 ✓ Milvus is ready at http://127.0.0.1:19530
@@ -34,7 +34,7 @@ milvus stop     # Stop and keep your data
 milvus          # Start again
 ```
 
-In .3, `milvus status` shows `Milvus is stopped.` when the server is off. If the first readiness check is still pending, it shows `Milvus is starting...`. If a previously ready server fails a check, it shows `Milvus is running but not ready.` Run `milvus logs` to investigate.
+`milvus status` shows `Milvus is stopped.` when the server is off. If the first readiness check is still pending, it shows `Milvus is starting...`. If a previously ready server fails a check, it shows `Milvus is running but not ready.` Run `milvus logs` to investigate.
 
 For scripts, use `milvus --json` to start or reuse a server and `milvus status --json` to check it without starting it. Check the `ready` field before connecting to `uri`. A successful status command can still report a stopped server. The `cli` field gives the absolute path to the command.
 
@@ -53,9 +53,9 @@ Run `python3 -IBS installer/test_linux.py` from the repository root to test arch
 
 ## Choose a port and data directory
 
-See the [configuration guide](../docs/configuration.md) for native Milvus YAML in the published preview and the new configuration commands in the .3 development build.
+See the [configuration guide](../docs/configuration.md) for native Milvus YAML, CLI overrides and configuration precedence.
 
-The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the port is occupied, run `MILVUS_LOCAL_PORT=auto milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Before trying another version, back up your data and use a separate account for the preview.
+The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the port is occupied, run `MILVUS_LOCAL_PORT=auto milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Back up your data before changing versions.
 
 ## Build from source on Linux x86-64
 
@@ -96,7 +96,7 @@ coreutils, curl and OpenSSL. No existing service or account is required.
 bash out/install.sh --json
 ```
 
-The installer uses the sibling `milvus-local-v3.0.8-local.2-linux-amd64.run`.
+The installer uses the sibling `milvus-local-v3.0.8-local.3-linux-amd64.run`.
 Builds also keep the short local name `milvus.run` as a hard link. Local
 directories with only the short name still work. A different local release
 directory can be passed with `--source /absolute/path/to/release`.
@@ -108,17 +108,17 @@ For a private test mirror, place the trusted generated script alongside its matc
 Set the default download directory at generation time for a short piped command.
 
 ```bash
-python3 -B installer/generate.py --base-url https://downloads.example.org/v3.0.8-local.2
+python3 -B installer/generate.py --base-url https://downloads.example.org/v3.0.8-local.3
 ```
 
 From a client, replace the example host with your trusted release host.
 
 ```bash
-curl -qfsSL --proto '=https' --proto-redir '=https' https://downloads.example.org/v3.0.8-local.2/install.sh | bash -s -- --json
+curl -qfsSL --proto '=https' --proto-redir '=https' https://downloads.example.org/v3.0.8-local.3/install.sh | bash -s -- --json
 ```
 
 A trusted local script can instead download from a mirror with
-`bash out/install.sh --source https://mirror.example.org/v3.0.8-local.2 --json`.
+`bash out/install.sh --source https://mirror.example.org/v3.0.8-local.3 --json`.
 HTTP is restricted to literal loopback addresses for local testing.
 The package hash protects downloads against changes relative to the script.
 Always obtain the script itself from a trusted source.

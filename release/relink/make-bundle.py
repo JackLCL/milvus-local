@@ -88,7 +88,7 @@ def main():
         print(target,sha(out),len(out))
     result=work/'milvus'
     with args.base.open('rb') as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as b:
-        check(sha(b)=='6627a41b4b9a72dbd95f5603a71844a0a9b96d06d1fac2819aae99d2e154d2c0', 'Base digest')
+        check(sha(b)=='86ec6118ce29cfc0bbc73f647c2b9c37027f3ae2054733091d47792a35da5952', 'Base digest')
         magic,num,size=struct.unpack('<8sII',b[-16:])
         check((magic,num,size)==(b'MLVSELF1',193,256),'Unexpected Local format')
         files={name.rstrip(b'\0').decode('ascii'):(o,l) for o,l,name in struct.iter_unpack('<QQ240s',b[-16-num*size:-16])}

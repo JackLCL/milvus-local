@@ -1,6 +1,6 @@
 # Replacing GEOS and GNU libiconv on Linux x86-64
 
-This optional kit is specific to Milvus Local 3.0.8-local.2. Use it to relink Core and Storage with your own compatible static libraries and produce a separate executable. Stop the installed instance before making a copy of any data for testing. The steps below write to a fresh working directory. The smoke test creates its own temporary home and uses a loopback port.
+This optional kit is specific to Milvus Local 3.0.8-local.3. Use it to relink Core and Storage with your own compatible static libraries and produce a separate executable. Stop the installed instance before making a copy of any data for testing. The steps below write to a fresh working directory. The smoke test creates its own temporary home and uses a loopback port.
 
 Verify the release checksums before extracting anything. Use a private directory with at least 12 GiB free on an executable filesystem. You need Bash, GNU tar, zstd, Python 3.11+, curl, Bubblewrap with user namespaces, micromamba, GNU binutils, patch, make, CMake 3.31 and Ninja. The link was tested with the Ubuntu 20.04 amd64 userspace, 4 KiB pages and binutils 2.34. Use that userspace directly or set RELINK_SYSROOT to an equivalent merged-usr root with Python and strip. Linking runs without network access. Running the resulting database requires executable memfd support.
 
@@ -11,7 +11,7 @@ Let ASSETS point to a verified release directory and BASE to the unmodified, exp
 ```bash
 set -euo pipefail
 umask 077
-name=milvus-local-v3.0.8-local.2-linux-amd64
+name=milvus-local-v3.0.8-local.3-linux-amd64
 tar --zstd -xf "$ASSETS/$name-relink.tar.zst"
 tar -xzf "$ASSETS/$name-sources.tar.gz"
 tool=$PWD/compiler

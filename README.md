@@ -23,13 +23,13 @@ milvus
 milvus status
 ```
 
-When you see `Ready true`, connect to the address shown.
+✓ Milvus is ready at `http://127.0.0.1:19530`
 
-Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command)
+Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command) · [Upgrade](docs/upgrade.md)
 
 [![Install Milvus Local on Linux, check its status, stop it and start it again.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
-[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
+[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) · [Verify signatures](release/signing/README.md)
 
 ## Try a vector search
 
@@ -97,10 +97,7 @@ For a custom endpoint, replace the final `python` with `python - --uri http://12
 
 ## CLI reference
 
-Run `milvus version` to check your build. When Milvus is ready, `milvus` and `milvus status` show the same result.
-
-- The [Linux installer](#install-and-start) ships **v3.0.8-local.2**, which shows `Endpoint` and `Ready true` on separate lines.
-- The [**v3.0.8-local.3** development build](docs/configuration.md#try-the-development-build) prints one line, such as `✓ Milvus is ready at http://127.0.0.1:19530`. Commands marked **.3** below require this build.
+The [Linux installer](#install-and-start) installs **v3.0.8-local.3**. Already on .2? Follow the [upgrade guide](docs/upgrade.md) to keep your data and settings. The installer leaves existing binaries untouched.
 
 | Command | What it does |
 |---|---|
@@ -109,7 +106,7 @@ Run `milvus version` to check your build. When Milvus is ready, `milvus` and `mi
 | `milvus stop` | Shut down cleanly and keep your data. |
 | `milvus restart` | Stop and start the same instance. |
 | `milvus logs` | Print the last 80 lines, up to 64 KiB. |
-| `milvus logs -f` | **.3** Follow the log across restarts. Press Ctrl-C to exit. |
+| `milvus logs -f` | Follow the log across restarts. Press Ctrl-C to exit. |
 | `milvus update` | Show manual upgrade guidance. The command does not download a new release. |
 | `milvus uninstall` | Stop the server and remove the installed runtime. Keep data and the portable executable. |
 | `milvus --help` · `milvus version` | List commands or print the Local and Milvus Core versions. |
@@ -118,9 +115,9 @@ For details, use `milvus --json` at startup or `milvus status --json` at any tim
 
 ## Configuration
 
-To change the port on either build, run `MILVUS_LOCAL_PORT=29530 milvus restart`. The instance remembers the port.
+To change the port, run `MILVUS_LOCAL_PORT=29530 milvus restart`. An explicit YAML port takes precedence over the remembered port on the next start.
 
-**In the .3 development build**, edit `~/.milvus/config.yaml` using native Milvus YAML, or set individual values from the CLI.
+Edit `~/.milvus/config.yaml` using native Milvus YAML, or set individual values from the CLI.
 
 ```bash
 milvus config set proxy.port 29530
@@ -140,16 +137,16 @@ milvus restart
 | `milvus restart --config ./milvus.yaml` | Restart a running server with a different YAML file for one launch. |
 | `milvus config reset` | Back up and remove `config.yaml`. Restart to apply. |
 
-See the [configuration guide](docs/configuration.md) for a working YAML example, settings controlled by Local, precedence and the [published .2 configuration path](docs/configuration.md#configure-the-published-preview).
+See the [configuration guide](docs/configuration.md) for a working YAML example, settings controlled by Local, and setting precedence.
 
 ## Runtime footprint
 
 | Linux architecture | Download | Installed executable |
 |---|---:|---:|
-| x86-64 | 89.79 MB | 621.45 MB |
-| ARM64 | 88.91 MB | 546.45 MB |
+| x86-64 | 89.79 MB | 621.62 MB |
+| ARM64 | 88.95 MB | 546.72 MB |
 
-On Linux x86-64, an empty database used **131.4 MiB of resident memory** on average in our [two test runs](docs/measurements.md).
+In tests of v3.0.8-local.2 on Linux x86-64, an empty database used **131.4 MiB of resident memory** on average in our [two test runs](docs/measurements.md).
 
 This [developer preview](release/README.md) runs Milvus 3.0.8. Use Bash, curl, a Linux kernel with 4 KiB pages and a home directory that allows executables. Allow space for data, indexes and logs. [Language resources](release/README.md#optional-features) download only when used.
 

@@ -20,7 +20,7 @@ def api(route,**data):
     finally:c.close()
 try:
     info=cli()
-    assert info['ready'] and info['uri']==f'http://127.0.0.1:{port}' and info['local_version']=='3.0.8-local.2'
+    assert info['ready'] and info['uri']==f'http://127.0.0.1:{port}' and info['local_version']=='3.0.8-local.3'
     api('collections/create',dimension=4,autoID=False,metricType='COSINE',consistencyLevel='Strong')
     rows=[{'id':i+1,'vector':[float(i==j) for j in range(4)]} for i in range(3)]
     assert api('entities/insert',data=rows)['insertCount']==3

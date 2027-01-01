@@ -1,18 +1,18 @@
-# Rebuild Milvus Local v3.0.8-local.2 for Linux amd64
+# Rebuild Milvus Local v3.0.8-local.3 for Linux amd64
 
-Run this recipe in a clean [v3.0.8-local.2 checkout](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.2). The source lock pins that release, including its CLI.
+Run this recipe in a clean [v3.0.8-local.3 checkout](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.3). The source lock pins that release, including its CLI.
 
-The default source profile still uses the official CPU image. This optional recipe targets the **89,790,936-byte** executable. It recompiles the Go server, CLI, loader stub and compression streams. It takes four specific prebuilt shared libraries as a separate build input. No database executable, Git checkout or source cache belongs in that input.
+The default source profile still uses the official CPU image. This optional recipe targets the **89,793,728-byte** download. It recompiles the Go server, CLI, loader stub and compression streams. It takes four specific prebuilt shared libraries as a separate build input. No database executable, Git checkout or source cache belongs in that input.
 
 ## Prepare the inputs
 
-Use a trusted checkout containing this recipe and the source files pinned in [SOURCE.sha256](SOURCE.sha256). The base revision is [9d1cfa5](https://github.com/JackLCL/milvus-local/tree/9d1cfa57dd47e391633412ea87efd1782454b922). In a separate checkout of that revision run `bash build/native.sh` with the [documented toolchain](../../BUILD.md). Keep these three files from its `.cache/download` directory.
+Use a trusted checkout containing this recipe and the source files pinned in [SOURCE.sha256](SOURCE.sha256). The base revision is [0b8a07b](https://github.com/JackLCL/milvus-local/tree/0b8a07b75dc6a9dd2f1285b71f9ee539867418ff). In a separate checkout of that revision run `bash build/native.sh` with the [documented toolchain](../../BUILD.md). Keep these three files from its `.cache/download` directory.
 
 - `native-linux-amd64-v3.0.8.tar.gz`, the standard image kit with digest starting `2faf2bef`
 - `5cb562accd9a7228bda1a4310f00171f3aee2547.tar.gz`, upstream Milvus
 - `musl-dev.deb`, static decoder headers and libraries
 
-Supply `milvus-local-native-overlay-v3.0.8-local.2-linux-amd64.tar.gz` separately from an authorized source. This recipe makes no assumption about public availability. Check [lock.json](lock.json) against trusted release metadata. It pins the archive, its members, the three standard inputs, the prepared kit and the final outputs. The archive contains exactly four regular files with uid and gid 0 and no path prefixes.
+Supply `milvus-local-native-overlay-v3.0.8-local.3-linux-amd64.tar.gz` from the [release assets](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). Check [lock.json](lock.json) against trusted release metadata. It pins the archive, its members, the three standard inputs, the prepared kit and the final outputs. The archive contains exactly four regular files with uid and gid 0 and no path prefixes.
 
 | Library | Bytes |
 |---|---:|
@@ -26,7 +26,7 @@ The [native replay](native/README.md) also supports rebuilding Common and Knowhe
 When preparing the overlay from these exact path-normalized files, put them in a separate directory and run the following from the project root. The output file must be new. Both commands fail on a checksum mismatch.
 
 ```bash
-overlay="$PWD/milvus-local-native-overlay-v3.0.8-local.2-linux-amd64.tar.gz"
+overlay="$PWD/milvus-local-native-overlay-v3.0.8-local.3-linux-amd64.tar.gz"
 python3 -IBS build/compact/compact.py pack /path/to/four-libraries "$overlay"
 python3 -IBS build/compact/compact.py verify "$overlay"
 ```
@@ -50,7 +50,7 @@ The CI command verifies the build sources and 89 native objects, replaces four, 
 |---|---|
 | Compact native kit | `4ca98bebe086fe2f8e10121381a69f7cd28e2b5f6449d032b9ecb1cac431553d` |
 | Go server | `82b7f33c345c47a6e791f01dac73beea3127d8ee9cf03b2b8b5555feb91c598a` |
-| `out/milvus` | `6627a41b4b9a72dbd95f5603a71844a0a9b96d06d1fac2819aae99d2e154d2c0` |
-| `out/milvus.run` | `486d8a520edc2f650971e741777983422d1d7a9d4452c1784d91952dfa8a3499` |
+| `out/milvus` | `86ec6118ce29cfc0bbc73f647c2b9c37027f3ae2054733091d47792a35da5952` |
+| `out/milvus.run` | `7311209ba70d33c893aea844bea4f0e41526ee50953df364ca2ed341f42b063d` |
 
 The installer in `out` uses the neighboring package. Verification also renders the release URL variant in memory and checks its digest. Nothing is installed or published. Optional language resources and backup tools are separate. Preserve the applicable [third-party terms](../../THIRD_PARTY.md) when reviewing distribution. This recipe establishes reproducibility from pinned build inputs. A source-only rebuild of every native dependency remains outside its scope.

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Milvus Local v3.0.8-local.2 for Linux ARM64 with 4 KiB pages.
+# Milvus Local v3.0.8-local.3 for Linux ARM64 with 4 KiB pages.
 set -euo pipefail
 umask 077
 unset CDPATH
 export LC_ALL=C
 json=0 work=''
-readonly release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2'
-readonly asset='milvus-local-v3.0.8-local.2-linux-arm64.run'
+readonly release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3'
+readonly asset='milvus-local-v3.0.8-local.3-linux-arm64.run'
 readonly model='lingua-3.0.8-arm64.bin'
-readonly archive_size=88907192 archive_sha=24235676e05881505d57db3776a661111314562b9fb409fe185c44470b559787
-readonly engine_size=546454960 engine_sha=3cc9d989fdf2def24a2eb858f4d396f672cc4f9be97f2c2f366d376adae3d477
+readonly archive_size=88948904 archive_sha=88332bea5c4fd19e5f9529ffb3ba8647a275a944aa2f0704032df56d33386bf1
+readonly engine_size=546717104 engine_sha=7e6e369b3126fa828539d3d43e8376b9b05ebc9126f75e3685deac9f847d69e3
 
 fail() {
     if [[ $json == 1 ]]; then
@@ -155,7 +155,6 @@ main() {
         check_file "$bin" "$engine_size" "$engine_sha" ||
         fail conflict 'Refusing to run or replace a different or unsafe file at ~/.local/bin/milvus.'
     export MILVUS_LOCAL_LINGUA_URL="${MILVUS_LOCAL_LINGUA_URL:-$source_model}"
-    if [[ $json == 0 ]]; then printf 'CLI: %s\n' "$bin" >&2; fi
     exec "$bin" "${start_args[@]}"
 }
 

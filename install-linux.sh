@@ -26,7 +26,7 @@ command_hint() {
 }
 
 main() {
-    local release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2'
+    local release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3'
     local json=0 arg installer expected digest
     for arg in "$@"; do
         case "$arg" in
@@ -40,10 +40,10 @@ main() {
     case "$(uname -s)/$(uname -m)" in
         Linux/x86_64)
             installer=install.sh
-            expected=1e8e359da20828eb0dabee90feb7649a0a5e211b4d4f91969e6566d0dd18397b ;;
+            expected=e68dbb6eaf06dc9d6e3b6ee12ee313f9d1e3cdc9ac6c26f009b04075e56ad4fc ;;
         Linux/aarch64|Linux/arm64)
             installer=install-arm64.sh
-            expected=51a4c6b5be05ad7edea1d520e3d976049b977e5fd5001140917daed7f3901902 ;;
+            expected=6aa3ce58567186f438a6ac47aaec5f7b37d372f3770117195b638c0e3e9c167b ;;
         *) fail platform 'Milvus Local requires Linux on x86-64 or ARM64.' ;;
     esac
 

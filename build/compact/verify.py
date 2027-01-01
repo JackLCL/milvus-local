@@ -19,7 +19,7 @@ for name, key, size in [
 
 sys.path.insert(0, str(Path('installer').resolve()))
 from generate import render
-url = 'https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2'
+url = 'https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3'
 require(sha256(render(url).encode()).hexdigest() == LOCK['install_sh'],
         'Mismatch in release-mode installer generated in memory')
 print('PASS release installer in memory', LOCK['install_sh'])

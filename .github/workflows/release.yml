@@ -1,7 +1,7 @@
 name: Verify and attest Milvus Local release assets
 on:
   push:
-    tags: [v3.0.8-local.2]
+    tags: [v3.0.8-local.3]
 
 permissions: {}
 

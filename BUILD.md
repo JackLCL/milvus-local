@@ -2,7 +2,7 @@
 
 To run Milvus locally, use the [one-command Linux install](README.md#install-and-start) on x86-64 or ARM64. The prebuilt packages and the [curl example](README.md#try-a-vector-search) require neither Python nor Docker.
 
-This guide builds the Linux x86-64 v3.0.8-local.3 development package from Milvus 3.0.8. The default build uses the stock native libraries and produces a larger package than the [compact .2 release](build/compact/README.md). For the YAML CLI, keep the modules pinned in `go.mod` and `go.sum` available to the compiler, including `gopkg.in/yaml.v3` v3.0.1. The Local revision appears in `milvus version` and `local_version` in JSON. SDKs continue to see the upstream core version. Release tags use `v<core>-local.<revision>`.
+This guide builds the Linux x86-64 v3.0.8-local.3 package from Milvus 3.0.8. The default build uses the stock native libraries and produces a larger package than the [compact .3 release](build/compact/README.md). For the YAML CLI, keep the modules pinned in `go.mod` and `go.sum` available to the compiler, including `gopkg.in/yaml.v3` v3.0.1. The Local revision appears in `milvus version` and `local_version` in JSON. SDKs continue to see the upstream core version. Release tags use `v<core>-local.<revision>`.
 
 ## Prerequisites
 
@@ -44,4 +44,4 @@ The checkout contains the build scripts, patches and tests. The build generates 
 
 See [third-party components and licenses](THIRD_PARTY.md) for the terms that apply to each component.
 
-To reproduce the published release, use a clean [v3.0.8-local.2 checkout](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.2). The release-specific source checksums, installer digests and signing rules remain pinned to that tag. For Milvus Local 3.0.8-local.2, see the [Linux release](release/README.md), [compact x86-64 recipe](build/compact/README.md), and [ARM64 packaging recipe](build/arm64/README.md). Both recipes rely on pinned native inputs. The ordinary source build remains available.
+To reproduce the published release, use a clean [v3.0.8-local.3 checkout](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.3). The release-specific source checksums, installer digests and signing rules remain pinned to that tag. For Milvus Local 3.0.8-local.3, see the [Linux release](release/README.md), [compact x86-64 recipe](build/compact/README.md), and [ARM64 packaging recipe](build/arm64/README.md). Both recipes rely on pinned native inputs. The ordinary source build remains available.

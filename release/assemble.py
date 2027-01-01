@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "build/compact/lock.json").read_text())
-TAG = "v3.0.8-local.2"
+TAG = "v3.0.8-local.3"
 ARM = json.loads((ROOT / "release/arm64.json").read_text())["assets"]
 BASE = f"milvus-local-{TAG}-linux-amd64"
 URL = f"https://github.com/JackLCL/milvus-local/releases/download/{TAG}"
