@@ -1,0 +1,53 @@
+name: Verify and attest an externally built Milvus Local release
+description: Check an independently approved manifest and sign every asset in a single custom statement.
+inputs:
+  directory:
+    required: true
+    description: Flat release directory without bundle.jsonl
+  approved-manifest-sha256:
+    required: true
+    description: Reviewed digest of SHA256SUMS.all from outside the staged artifacts
+outputs:
+  attestation-url:
+    value: ${{ steps.attest.outputs.attestation-url }}
+    description: GitHub attestation URL
+runs:
+  using: composite
+  steps:
+    - name: Confirm the trusted source and approved content
+      id: prepare
+      shell: bash
+      env:
+        RELEASE_DIR: ${{ inputs.directory }}
+        APPROVED_SHA256: ${{ inputs.approved-manifest-sha256 }}
+        ML_WORKFLOW_REF: ${{ github.workflow_ref }}
+        ML_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        ML_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: bash "$GITHUB_ACTION_PATH/prepare.sh"
+    - name: Sign release verification results using GitHub OIDC
+      id: attest
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-checksums: ${{ steps.prepare.outputs.subjects }}
+        create-storage-record: false
+        predicate-type: https://github.com/JackLCL/milvus-local/releases/attestation/v1
+        predicate: |
+          {
+            "kind": "verified-release",
+            "build": "external-build",
+            "manifest": "SHA256SUMS.all",
+            "manifestSha256": "${{ inputs.approved-manifest-sha256 }}",
+            "tag": "v3.0.8-local.2",
+            "releaseCommit": "${{ github.sha }}"
+          }
+    - name: Verify the new attestation and every release asset
+      shell: bash
+      env:
+        BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        RELEASE_DIR: ${{ inputs.directory }}
+        APPROVED_SHA256: ${{ inputs.approved-manifest-sha256 }}
+      run: |
+        set -euo pipefail
+        set -C
+        cat -- "$BUNDLE" > "$RELEASE_DIR/bundle.jsonl"
+        bash "$GITHUB_ACTION_PATH/../verify-release.sh" "$RELEASE_DIR" "$GITHUB_SHA" "$APPROVED_SHA256"

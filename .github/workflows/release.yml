@@ -1,0 +1,36 @@
+name: Verify and attest Milvus Local release assets
+on:
+  push:
+    tags: [v3.0.8-local.2]
+
+permissions: {}
+
+jobs:
+  attest:
+    if: github.repository == 'JackLCL/milvus-local' && github.repository_id == '1519140513' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # Read the draft and attach bundle.jsonl. No publishing step.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Fetch the pre-staged draft and compare with the reviewed manifest digest
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash release/signing/draft.sh fetch "$RUNNER_TEMP/verified-release"
+      - name: Attest the externally built assets
+        uses: ./release/signing/attest
+        with:
+          directory: ${{ runner.temp }}/verified-release
+          approved-manifest-sha256: ${{ steps.draft.outputs.approval }}
+      - name: Attach the verified bundle to the same draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ steps.draft.outputs.draft-id }}
+        run: bash release/signing/draft.sh attach "$RUNNER_TEMP/verified-release"

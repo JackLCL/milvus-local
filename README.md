@@ -10,13 +10,23 @@
 
 ## Install and start
 
-This is a **Linux x86-64 source preview**. Prepare the [build environment](BUILD.md#prerequisites), including Docker and tens of GiB of temporary disk space. Then build, install and start with one command.
+The [Linux developer preview v3.0.8-local.2](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) includes two self-extracting packages. Run the command matching `uname -m`. Use Bash, curl, 4 KiB pages and a home directory that allows executables. Installation needs no compiler or Docker.
+
+**x86-64** (`x86_64`, 89.79 MB)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh | bash
 ```
 
-The [installer](install.sh) fetches a pinned revision, builds it in a temporary directory and verifies the package. When you see `"ready":true`, connect to `http://127.0.0.1:19530`. If you already have a checkout, run `make install` from the repository root.
+**ARM64** (`aarch64`, 88.91 MB)
+
+```bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install-arm64.sh | bash
+```
+
+The installer checks the package and extracted executable, installs `~/.local/bin/milvus` and starts the service. When you see `"ready":true`, connect to `http://127.0.0.1:19530`. If another version is installed, back up your data and test under a fresh account. See [signature verification](release/signing/README.md) and [platform limits and optional resources](release/README.md).
+
+To build on Linux x86-64, prepare the [build environment](BUILD.md#prerequisites) and run `make install` or use the [source installer](install.sh).
 
 ## Run a search
 

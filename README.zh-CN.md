@@ -10,13 +10,23 @@
 
 ## 安装和启动
 
-当前发布的是 **Linux x86-64 源码预览版**。请先准备[编译环境](BUILD.md#prerequisites)，包括 Docker 和数十 GiB 临时磁盘空间。准备好后，运行一条命令完成构建、安装和启动。
+[Linux 开发预览版 v3.0.8-local.2](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) 提供两种架构的单文件安装包。按 `uname -m` 的结果选择一条命令。需要 Bash、curl、4 KiB 内存页和允许执行程序的用户目录。运行时无需编译器或 Docker。
+
+**x86-64**（`x86_64`，89.79 MB）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh | bash
 ```
 
-[安装脚本](install.sh)会拉取固定版本的源码，在临时目录编译并校验安装包。看到 `"ready":true` 即可连接 `http://127.0.0.1:19530`。已有源码的开发者可以在仓库根目录运行 `make install`。
+**ARM64**（`aarch64`，88.91 MB）
+
+```bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install-arm64.sh | bash
+```
+
+安装脚本会检查安装包和解压后的文件，将程序安装到 `~/.local/bin/milvus`，然后启动服务。看到 `"ready":true` 即可连接 `http://127.0.0.1:19530`。已有其他版本时，先备份数据，使用新用户目录试用。查看[签名校验](release/signing/README.md)和[平台限制及可选资源](release/README.md)。
+
+也可准备好[编译环境](BUILD.md#prerequisites)，在 Linux x86-64 上运行 `make install` 或使用[源码安装脚本](install.sh)。
 
 ## 试一次检索
 

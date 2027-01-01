@@ -39,3 +39,5 @@ Use `make accept` for the same-version Standalone comparison. The [extended test
 The checkout contains the build scripts, patches and tests. The build generates the installer and native libraries locally. Preserve upstream notices. See [loader changes](native/rtld/NOTICE.md) and [source and replacement instructions](native/rtld/README.md).
 
 See [third-party components and licenses](THIRD_PARTY.md) for the terms that apply to each component.
+
+For Milvus Local 3.0.8-local.2, see the [Linux release](release/README.md), [compact x86-64 recipe](build/compact/README.md), and [ARM64 packaging recipe](build/arm64/README.md). Both recipes rely on pinned native inputs. The ordinary source build remains available.

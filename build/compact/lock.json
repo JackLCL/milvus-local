@@ -1,0 +1,51 @@
+{
+  "source_commit": "9d1cfa57dd47e391633412ea87efd1782454b922",
+  "core": "5cb562accd9a7228bda1a4310f00171f3aee2547",
+  "image": "milvusdb/milvus@sha256:39abb1ad0b8672e97c2ed9befad7cae08bbc02e78c5e78bbd20f2d192dbad470",
+  "stock_kit": "2faf2befc0f6e26c05a0d87ffb427b970959411dda2e294888b4bc4a8b266982",
+  "stock_runtime": "89765adcfe0ea054aeba4ba51f23b1147a9cc9bb3c2779d62b0061b244aaf171",
+  "compact_runtime": "1e13e323aeee4d68974d01a7b7e9997a9bc81c6624c39a88f772921268016343",
+  "archive": "milvus-local-v3.0.8-local.2-linux-amd64.run",
+  "archive_bytes": 89790936,
+  "archive_digest": "486d8a520edc2f650971e741777983422d1d7a9d4452c1784d91952dfa8a3499",
+  "install_sh": "1e8e359da20828eb0dabee90feb7649a0a5e211b4d4f91969e6566d0dd18397b",
+  "expanded_bytes": 621452888,
+  "expanded_digest": "6627a41b4b9a72dbd95f5603a71844a0a9b96d06d1fac2819aae99d2e154d2c0",
+  "go_engine": "82b7f33c345c47a6e791f01dac73beea3127d8ee9cf03b2b8b5555feb91c598a",
+  "musl_dev": "6281158a1c0ea3c3e3f540f8c09cf00b4d114e4d55ecb4ed420ff5fe1a578250",
+  "upstream_source": "974601caf67d28c03fd6d554a87aa1603e760a3d0f853dffee8a448fd6be3aa2",
+  "native": {
+    "libmilvus_core.so": {
+      "before": "7237d6ac304b55f7258e291c0169fda55a045dcc6bbd7cd9dc14948589956d76",
+      "after": "6f2b63b1392653121bb8519867a0315cf4602a849dd9fb669d48720c05e1fcd3",
+      "bytes": 64640408,
+      "source_prefixes": 1316
+    },
+    "libknowhere.so": {
+      "before": "a31f0fb54153b8516f7d39276d230cacf76991682842554225ec3fffddcba4ba",
+      "after": "cd5992dc1116ee6720cdc4bedbf74a4627eced990039bc9a81f2d515970358d0",
+      "bytes": 28722280,
+      "source_prefixes": 253
+    },
+    "libmilvus-common.so": {
+      "before": "f565ea787c49c1e56c357a3773e6c325f1972b5309d4be79adc6a144f88d00c4",
+      "after": "dc32b2ab3d492f6cde26db4558f70f7a0d70f1d10f414fe6e6f849cf22c431b5",
+      "bytes": 19764136,
+      "source_prefixes": 40
+    },
+    "libmilvus-storage.so": {
+      "before": "6f3175c36d303dbe25872567cd67144a9e636273929e4464bc59e1e76847896e",
+      "after": "36869bdb3c4284cd01a2fa5a8174fd1331d5c6c46d02a37397a26ed87f4cd3de",
+      "bytes": 130962488,
+      "source_prefixes": 3632
+    }
+  },
+  "compact_kit": "4ca98bebe086fe2f8e10121381a69f7cd28e2b5f6449d032b9ecb1cac431553d",
+  "overlay": "milvus-local-native-overlay-v3.0.8-local.2-linux-amd64.tar.gz",
+  "overlay_bytes": 94754353,
+  "overlay_digest": "82ea31fa53d181e50daf1d77046ecc139c05813532d1e84d13bde4c53fac8da4",
+  "kit_name": "native-linux-amd64-v3.0.8.tar.gz",
+  "native_paths": "b9e8f61082cfefc83a800db408df3e8f62393c04179ac8080076e50fb65cfa7c",
+  "go_build_id": "ebtgv8DSFGGGSbGpRmk8/bJ92IStgU6nk-jo-NJji/7IrgvQfKNS9ZGaLhPBVD/PSA7hcgf18nwpBGHYu3g",
+  "gnu_build_id": "13beb970ed247d2b84774add72636d74b6296f66"
+}
