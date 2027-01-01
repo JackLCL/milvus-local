@@ -43,7 +43,12 @@ def test_config(binary, home):
     config.write_text(f"proxy:\n  port: {port}\n  maxDimension: 4\n")
     cli("config", "validate")
     try:
-        server = cli("up")
+        cli("up", error="usage")
+        assert cli("status")["status"] == "stopped"
+        server = cli()
+        cli("down", error="usage")
+        assert cli("status")["pid"] == server["pid"]
+        assert cli("start")["pid"] == server["pid"]
         uri = server["uri"]
         assert server["ready"] and uri == f"http://127.0.0.1:{port}"
         assert create("first", 4)["code"] == 0
@@ -73,7 +78,10 @@ def test_config(binary, home):
         assert cli("restart")["ready"]
         assert cli("config", "show", "--active")["config"][key] == 16
         assert create("largest", 16)["code"] == 0
-        cli("down")
+        cli("stop")
+        assert cli("start", "--config", custom)["ready"]
+        assert cli("config", "show", "--active")["config"][key] == 8
+        cli("stop")
         saved = config.read_bytes()
         backup = Path(cli("config", "reset")["backup"])
         assert backup.read_bytes() == saved and not config.exists()
@@ -87,4 +95,4 @@ if __name__ == "__main__":
     executable = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="milvus-config-") as tmp:
         test_config(executable, Path(tmp))
-    print("PASS native YAML, restart preflight, active settings and reset")
+    print("PASS CLI lifecycle, native YAML, restart preflight, active settings and reset")
