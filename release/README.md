@@ -1,28 +1,41 @@
 # Linux developer preview
 
-Milvus Local 3.0.8-local.3 runs Milvus 3.0.8 in one process. Installation and [the curl quickstart](../README.md#try-a-vector-search) require no Python environment, Docker or compiler. The [quickstart](../README.md#install-and-start) detects the Linux architecture, verifies the matching release installer and starts a persistent service on the loopback interface. The [launcher on main](../install-linux.sh) is separate from the signed release files listed below. See [JSON output for automation](../installer/README.md) and [independent signature verification](signing/README.md).
+Milvus Local v3.0.8-local.3 runs Milvus 3.0.8 in one process. The [one-command installer](../README.md#install-and-start) selects the Linux package for your CPU, verifies it and starts Milvus on localhost.
+
+## System requirements
+
+****For a quick test, start with 1 vCPU, 1 GB RAM and 1 GB of free disk space.**** This is the smallest configuration we tested for a fresh install and the [two-vector search](../README.md#try-a-vector-search). The disk budget includes the installer, executable, data and logs on an existing Linux system. Allow extra space for indexes, additional data, optional resources and upgrades. See [how we tested](../docs/measurements.md#smallest-tested-configuration).
+
+- **Platform** — Linux x86-64 or ARM64 with 4 KiB pages. Check `uname -sm` and `getconf PAGESIZE` (expect `4096`). On Apple Silicon, use a Linux VM with 4 KiB pages. Both packages target Linux.
+- **Installation** — For the online installer use Bash, curl, standard GNU utilities, SHA-256 via `sha256sum` or OpenSSL, and HTTPS access to GitHub. A verified [manual installer](#manual-and-offline-installation) also works offline.
+- **Permissions** — Run as a regular user. Use a private, writable home with no symlinks in the installation path. Allow execution in the installation and temporary directories. The kernel must support executable `memfd` files and execution through `/proc/self/fd`.
+- **Network** — Allow local TCP connections on loopback. The client endpoint defaults to `127.0.0.1:19530`. If that port is busy, [choose a free port](../installer/README.md#choose-a-port-and-data-directory). No inbound network access from other machines is needed.
+
+### Package sizes
 
 | Linux host | Manual installer | Manual download | Installed executable |
 |---|---|---:|---:|
 | x86-64 | [milvus-amd64.run](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-amd64.run) | 89,798,080 bytes | 621,624,920 bytes |
 | ARM64 | [milvus-arm64.run](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-arm64.run) | 88,953,240 bytes | 546,717,104 bytes |
 
-Use Linux with 4 KiB pages, a user-owned executable home directory, an executable temporary directory, kernel support for memfd and execution through /proc/self/fd. Start with 2 GiB of free space for a small trial. Data, indexes, logs and optional resources need additional space. The ARM64 package was tested in Linux on Apple Silicon using hardware virtualization. It requires a Linux guest on macOS. Results do not establish compatibility with every board or sandbox.
+The [launcher on main](../install-linux.sh) uses the original signed packages. It checks the installer, which checks both the package and the executable. See [scripted installation](../installer/README.md#install-from-a-script) and [independent signature verification](signing/README.md).
 
 ## Manual and offline installation
 
 Download the matching `.run` from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) and [verify the installer](signing/README.md#verify-a-manual-download). The single file works offline. Run the command for your CPU in the download directory.
 
-**Linux x86-64**
+**[Linux x86-64](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-amd64.run)**
 
 ```bash
-chmod +x milvus-amd64.run && ./milvus-amd64.run
+chmod +x milvus-amd64.run &&
+  ./milvus-amd64.run
 ```
 
-**Linux ARM64**
+**[Linux ARM64](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-arm64.run)**
 
 ```bash
-chmod +x milvus-arm64.run && ./milvus-arm64.run
+chmod +x milvus-arm64.run &&
+  ./milvus-arm64.run
 ```
 
 The installer extracts `~/.local/bin/milvus` and starts it. Running it again reuses the same executable and service. You can delete the `.run` file. Run `milvus` to start again or `milvus status` to check readiness. Follow the [shell setup](../installer/README.md#use-the-milvus-command) if your terminal needs a PATH update.

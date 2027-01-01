@@ -136,7 +136,7 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 			return r, err
 		}
 		if !strings.HasSuffix(file, ".run") {
-			return r, fail("usage", "Expected a trusted local .run file")
+			return r, fail("usage", updateUsage+"\n"+updateHint)
 		}
 		f, err := os.Open(file)
 		if err != nil {
@@ -146,7 +146,7 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 		_, err = io.ReadFull(f, magic[:])
 		f.Close()
 		if err != nil || string(magic[:2]) != "#!" {
-			return r, fail("installer_format", "This command expects a legacy script. For a verified ELF package, stop Milvus and run the package with a new destination filename.")
+			return r, fail("installer_format", "Run a verified .run package directly for a fresh install. To upgrade an existing instance, follow %s", upgradeGuide)
 		}
 		bin, err := a.binPath()
 		if err != nil {
@@ -197,8 +197,8 @@ func (a install) command(args []string, jsonMode bool) (reply, error) {
 			return r, nil
 		}
 	case "update":
-		r.Status = "current"
-		r.Message = "Pinned local release. To upgrade, stop Milvus and extract a trusted package to a new filename. Keep the previous executable for rollback."
+		r.Status = "current" // Retain the legacy JSON status for existing clients.
+		r.Message = updateHint
 		return r, nil
 	case "status", "start", "restart":
 	default:
@@ -387,7 +387,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			exit = 1
 		}
-	case r.Status == "logs" || r.Status == "configured" || r.Status == "valid":
+	case r.Status == "logs" || r.Status == "configured" || r.Status == "valid" || r.Status == "current":
 		fmt.Fprintln(os.Stdout, r.Message)
 	default:
 		fmt.Fprintf(os.Stdout, "Milvus Local v%s   Milvus Core v%s   %s\n", edition, version, r.Status)

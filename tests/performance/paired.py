@@ -1,4 +1,4 @@
-"""Run two sequential Linux amd64 trials of the published package and Docker Compose."""
+"""Run two Linux x86-64 trials of the published package, optionally with Standalone."""
 
 import argparse
 import contextlib
@@ -265,6 +265,10 @@ def main():
         "package", type=Path, help="Verified v3.0.8-local.3 Linux amd64 .run file"
     )
     parser.add_argument("output", type=Path, help="A new output directory")
+    parser.add_argument(
+        "--local-only", action="store_true",
+        help="Run only the Local trials. Docker is not required.",
+    )
     args = parser.parse_args()
     package = args.package.resolve()
     dest = args.output.resolve()
@@ -275,18 +279,33 @@ def main():
         raise RuntimeError("This benchmark requires Linux child subreaper support.")
     assert b.__file__ == str(root / "tests/performance/benchmark.py")
     assert b.N == 10000 and b.DIM == 384 and b.K == 10
-    assert not os.environ.get("DOCKER_HOST")
-    assert docker(
-        "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"
-    ).startswith("unix://")
-    assert (
-        package.stat().st_size == lock["archive_bytes"]
-        and b.sha(package) == lock["archive_digest"]
-    )
+    package_bytes = package.stat().st_size
+    package_sha = b.sha(package)
+    installers = (root / "release/linux-installers.sha256").read_text().splitlines()
+    if f"{package_sha}  milvus-amd64.run" not in installers:
+        # Older archives have a different wrapper around the same executable.
+        assert package_bytes == lock["archive_bytes"]
+        assert package_sha == lock["archive_digest"]
+    deployments = [("local",), ("local",)]
+    docker_env = {}
+    if not args.local_only:
+        assert not os.environ.get("DOCKER_HOST")
+        assert docker(
+            "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"
+        ).startswith("unix://")
+        deployments = [("local", "standalone"), ("standalone", "local")]
+        docker_env = dict(
+            docker=docker("version", "-f", "{{.Server.Version}}"),
+            compose=docker("compose", "version", "--short"),
+            images={
+                x: docker("image", "inspect", "--format", "{{.Id}}", x)
+                for x in [targets.MILVUS, targets.ETCD, targets.MINIO]
+            },
+        )
     dest.mkdir(mode=0o700)
     data = dict(
-        bytes=lock["archive_bytes"],
-        sha256=lock["archive_digest"],
+        bytes=package_bytes,
+        sha256=package_sha,
         raw=lock["expanded_bytes"],
         engine=lock["expanded_digest"],
     )
@@ -305,12 +324,8 @@ def main():
             logical_cpus=len(os.sched_getaffinity(0)),
             kernel=platform.release(),
             python=platform.python_version(),
-            docker=docker("version", "-f", "{{.Server.Version}}"),
-            compose=docker("compose", "version", "--short"),
-            images={
-                x: docker("image", "inspect", "--format", "{{.Id}}", x)
-                for x in [targets.MILVUS, targets.ETCD, targets.MINIO]
-            },
+            paired_sha256=b.sha(Path(__file__)),
+            **docker_env,
             pymilvus=b.pymilvus.__version__,
             numpy=b.np.__version__,
             vector_digest=digest,
@@ -318,9 +333,7 @@ def main():
             fixture_sha256=b.sha(Path(targets.__file__)),
         ),
     )
-    for round_id, engines in enumerate(
-        [("local", "standalone"), ("standalone", "local")], 1
-    ):
+    for round_id, engines in enumerate(deployments, 1):
         for name in engines:
             event(round_id, name, "starting")
             run(name, round_id, base, queries, truth, digest, package, dest)

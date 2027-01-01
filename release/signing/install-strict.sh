@@ -22,7 +22,7 @@ download() {
 }
 case $(uname -sm) in
     "Linux x86_64") package=$asset; installer=install.sh; verify_mode=--runtime-only ;;
-    "Linux aarch64") package=$arm_asset; installer=install-arm64.sh; verify_mode=--arm64-runtime-only ;;
+    "Linux aarch64"|"Linux arm64") package=$arm_asset; installer=install-arm64.sh; verify_mode=--arm64-runtime-only ;;
     *) fail 'expected Linux on x86-64 or ARM64' ;;
 esac
 download SHA256SUMS.all 524288

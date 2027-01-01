@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const (
@@ -11,11 +12,14 @@ const (
 	statusUsage  = "milvus status [--json]"
 	stopUsage    = "milvus stop [--json]"
 	restartUsage = "milvus restart [--config FILE] [--json]"
+	updateUsage  = "milvus update [--json]"
+	upgradeGuide = "https://github.com/JackLCL/milvus-local/blob/main/docs/upgrade.md"
+	updateHint   = "Upgrades are manual. This command does not check for or install updates.\n" + upgradeGuide
 	usage        = startUsage + "\n" + statusUsage + "\n" + stopUsage + "\n" + restartUsage + `
 milvus logs [-f | --follow | --json]
 milvus config <show|validate|set|edit|reset> [--json]
 milvus version [--json]
-milvus update [local.run] [--json]
+` + updateUsage + `
 milvus uninstall [--json]`
 )
 
@@ -52,6 +56,8 @@ Use milvus config --help for YAML settings.`
 			return stopUsage + "\nShut down cleanly and keep your data."
 		case "restart":
 			return restartUsage + "\nRestart the same instance. Use --config for this launch only."
+		case "update":
+			return updateUsage + "\n" + updateHint
 		}
 	}
 	return ""
@@ -75,6 +81,19 @@ func (a install) cliPath() string {
 		}
 	}
 	return exe
+}
+
+// The installer may have started Milvus before the CLI is on PATH.
+func (a install) portRetry(cfg *launchConfig) string {
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
+	cmd := "milvus"
+	if path := a.cliPath(); path != "" {
+		cmd = quote(path)
+	}
+	if cfg.path != "" && cfg.path != a.configPath() {
+		cmd += " --config " + quote(cfg.path)
+	}
+	return "MILVUS_LOCAL_PORT=auto " + cmd
 }
 
 // The maximum number of skipped ports is three. Never change the persistent

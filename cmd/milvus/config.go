@@ -187,8 +187,8 @@ func (a install) prepareConfig(cfg *launchConfig) (instance, []string, int, erro
 			l, e = c.alternateProxy()
 		}
 		if e != nil {
-			if spec.name == "PROXY_PORT" {
-				return c, nil, 0, fail("port_unavailable", "Milvus port %d unavailable (%v). Retry with MILVUS_LOCAL_PORT=auto milvus --json, or choose a free port", *spec.port, e)
+			if spec.name == "PROXY_PORT" && errors.Is(e, syscall.EADDRINUSE) {
+				return c, nil, 0, fail("port_unavailable", "Milvus port %d is in use. To select a free port, run\n%s", *spec.port, a.portRetry(cfg))
 			}
 			return c, nil, 0, fail("port_unavailable", "%s port %d unavailable (%v)", spec.name, *spec.port, e)
 		}
