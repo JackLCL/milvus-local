@@ -1,0 +1,321 @@
+{
+  "abseie76920bb20f0d": {
+    "reference": "abseil/20250127.0",
+    "recipe_revision": "481edcc75deb0efb16500f511f0f0a1c",
+    "package_id": "8173e7b49ded508895574d119511199292d8a6da",
+    "package_revision": "bea17d1a751c716e06a0a115e8f2a15f",
+    "manifest_sha256": "65fb203f106e662ef92f72c636456da464571e502029524d965a64c3a476328b",
+    "content": {
+      "files": 479,
+      "sha256": "681e5b68bd7a56c764814240358d267965e6f903d862f723d47435009b0b00f1"
+    }
+  },
+  "boost830945b061a92": {
+    "reference": "boost/1.83.0",
+    "recipe_revision": "4e8a94ac1b88312af95eded83cd81ca8",
+    "package_id": "582c42e8df300a4243b160c15118d4cee7c2ea88",
+    "package_revision": "c41867e4efde50a294e2ccebba71b824",
+    "manifest_sha256": "42ac4f7f7e53a82d65ca3552538efc49fa4a0bce96ba5864189c82c6049b22ec",
+    "content": {
+      "files": 15694,
+      "sha256": "7b348d04e81e8b77198472afbbf5d5f1a02aea52f6dd5a6ca37705356c6c5500"
+    }
+  },
+  "bzip2c7559d49f3279": {
+    "reference": "bzip2/1.0.8",
+    "recipe_revision": "0c0731453f65a5aa30154e3404392471",
+    "package_id": "4530633a3406a354d9c70a71124250144067de22",
+    "package_revision": "ab684f761c5159bec425190e5e12a2a0",
+    "manifest_sha256": "2aeaa55ddaa12baf4057d382ae35836b612f179650f8bb8bfbf0efd073ce9037",
+    "content": {
+      "files": 5,
+      "sha256": "ca76349b732563676902fcb9a5e669465e36115a52c0117ecc2c0ef66be11ddc"
+    }
+  },
+  "cmake48d11fd58c906": {
+    "reference": "cmake/4.2.3",
+    "recipe_revision": "25ed0d4454d21e7dbb35ad2e3bab6af0",
+    "package_id": "63fead0844576fc02943e16909f08fcdddd6f44b",
+    "package_revision": "f76fcb65072dfb85af3325a7b0486920",
+    "manifest_sha256": "df97eb8bba6b4d49f54b9f7f3289d8a03e0802e4147fe1aa07d824fc7c7ad9b0",
+    "content": {
+      "files": 4017,
+      "sha256": "72a66de1e3c427712e84d718bd08b4c31dd8d6241f6cf2726480896947103bec"
+    }
+  },
+  "doublbca3435c4ba3d": {
+    "reference": "double-conversion/3.3.0",
+    "recipe_revision": "640e35791a4bac95b0545e2f54b7aceb",
+    "package_id": "51810a643c5275aeb9343b8c10d5d8e3b91a5b3e",
+    "package_revision": "d5a979b0a9e5c947722f88151568ee01",
+    "manifest_sha256": "4350e3c4aec046160fa8d92554f9d41a6891851ef1dc64aff4f419f1f4f41d9a",
+    "content": {
+      "files": 15,
+      "sha256": "5a9a923fd85c62f8f74176c337b442958095b845bbfab2f1e3762a1c16ef861c"
+    }
+  },
+  "fast_0a79f256371bc": {
+    "reference": "fast_float/8.0.0@milvus/dev",
+    "recipe_revision": "c7802833c74c5a86ffed70e4af1a795e",
+    "package_id": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "package_revision": "24407065fa4a5355dcb2db0cd8e75853",
+    "manifest_sha256": "d33cff9c89d83f18e3177218bd23313c8698a964a6ee134a49cc8d3ba22db50b",
+    "content": {
+      "files": 15,
+      "sha256": "406b55afbca47065405ce840dfcc176fb0caceba80a90174427bcea689d3b17d"
+    }
+  },
+  "fmt1d6f38d2caa96": {
+    "reference": "fmt/11.2.0",
+    "recipe_revision": "eb98daa559c7c59d591f4720dde4cd5c",
+    "package_id": "9a065abcb87fdca997b519cd3122b64a0d435483",
+    "package_revision": "1b63ec3f2b337dc7e4d8738349ea32c3",
+    "manifest_sha256": "55bb6f2bbb826a3b232e2723bc08e4ac0b819b79dac088f8de7657372f0d3d3e",
+    "content": {
+      "files": 16,
+      "sha256": "0d2db53cd73d400e07162f54b62f1c8e43af40f7258783651cf859c49962db35"
+    }
+  },
+  "follycd10c97e24785": {
+    "reference": "folly/2026.04.20.00@milvus/dev",
+    "recipe_revision": "06852bea5b6449f0c4eb0df002b5779c",
+    "package_id": "e5333f18dd32c4aadc25c779778c51c458f042d7",
+    "package_revision": "804193b10a2f7804e5b1f7cb30f2dcd3",
+    "manifest_sha256": "447881612e9c71ae2b6f7317db630f420d043d0ce53f22c4ff62ec6c1c26efdc",
+    "content": {
+      "files": 1171,
+      "sha256": "4dac12aeab4295761e7614df59ca3ad2b0704cd397c012051a99c044bbd3b4d1"
+    }
+  },
+  "gflag4da2649d5bc2d": {
+    "reference": "gflags/2.2.2",
+    "recipe_revision": "7671803f1dc19354cc90bd32874dcfda",
+    "package_id": "68e88ec25acf5746e437907c13f40c28861cb566",
+    "package_revision": "858502f65bed9046a71b39136789aaef",
+    "manifest_sha256": "07c1b25a052b52b5cdc7d4f0fa082433db78a87608a9e206367bce073d63c9ec",
+    "content": {
+      "files": 9,
+      "sha256": "f4c7828c845e2f9978c9da352d238c79557591fcfc2b9742a780518c1de6f871"
+    }
+  },
+  "glog6428538c9edb8": {
+    "reference": "glog/0.7.1",
+    "recipe_revision": "a306e61d7b8311db8cb148ad62c48030",
+    "package_id": "79e8ff9858ab3b25efa30191c363fac4353186c1",
+    "package_revision": "90356582a996e51cd06499047abc29e8",
+    "manifest_sha256": "eb5a83546d49a17ec4462849a161b96cd3842db43d24429684ab9f71faa23f52",
+    "content": {
+      "files": 13,
+      "sha256": "affc98f4cb7ad711e38b4b6eba3ce997f2f0d7de1e0617a1e279233f42d26ed8"
+    }
+  },
+  "grpc004bb403bd603": {
+    "reference": "grpc/1.67.1@milvus/dev",
+    "recipe_revision": "efeaa484b59bffaa579004d5e82ec4fd",
+    "package_id": "66e5d37292c06f8bac99f72b26699b01a4cb4b3f",
+    "package_revision": "e1fdb6f12a1b983bad291d63005e1b45",
+    "manifest_sha256": "2c1ce220ef0eb48790f1b2666c997ca9d079d871944c6899a06a564180bc85a3",
+    "content": {
+      "files": 370,
+      "sha256": "222130f7122cb613b81bdab3137ac38ae5dab55c33d7c5fc36fdfb4465425743"
+    }
+  },
+  "libcu47691e3f0d7bd": {
+    "reference": "libcurl/8.10.1",
+    "recipe_revision": "a3113369c86086b0e84231844e7ed0a9",
+    "package_id": "1b6df80c81de0b8e9aa7567d058a93c915a03d39",
+    "package_revision": "fc3321713e14e0730b4dcd48037e14a4",
+    "manifest_sha256": "7f1e79fd0ef64f91243fb65ff1343043b4cc847d40c825a520a8d5b92a89a6e1",
+    "content": {
+      "files": 16,
+      "sha256": "6cb26d91a6dde60129d39e0279330b8291f712f6e30559c2f68489b1c7dd330b"
+    }
+  },
+  "libdw8dc7aa3c7fb07": {
+    "reference": "libdwarf/0.9.1",
+    "recipe_revision": "2cc29f5c8ebecc1786278d3f647cf507",
+    "package_id": "271f14c9738bf1c2390e627a2852a220b85f6630",
+    "package_revision": "766fb9377077f6c7e6b483da99125c36",
+    "manifest_sha256": "b292eca64bd15c739799c6220a0ac266e15a8557064193c0bbb6530eaac4e93e",
+    "content": {
+      "files": 5,
+      "sha256": "4b5ec4b0f6a01be0abe1e661a78286305085653c96e7a08d2440d5ce03eec1ad"
+    }
+  },
+  "libev6a3b805ae25db": {
+    "reference": "libevent/2.1.12",
+    "recipe_revision": "95065aaefcd58d3956d6dfbfc5631d97",
+    "package_id": "fb731cacbfbc4c2d12fbd40cd0ea6f5a0a60cbf3",
+    "package_revision": "e51e0cb5eb141785cbd9a431412abc8e",
+    "manifest_sha256": "c976ebe5a207f5531c10c805a2598ce7c4605535caa3327cd6116fb6ff0bd9f4",
+    "content": {
+      "files": 49,
+      "sha256": "972ca12b99074f3eb080defe5d93e0b3f32c4a2b8dcfedfdd843a0fbac95f8f3"
+    }
+  },
+  "libso4713ccf626f23": {
+    "reference": "libsodium/1.0.19",
+    "recipe_revision": "67aa05762dcfb3aca47b824f52693c87",
+    "package_id": "0615207bf160c5aca4df6d38e0d300240d3359df",
+    "package_revision": "82abe7dbe40694d24ce9941ec3874c4c",
+    "manifest_sha256": "f9f3f082f5d409fcb614cb40b9f5672af51a1b6204056820082ebdd4779a28f0",
+    "content": {
+      "files": 69,
+      "sha256": "3cc205946d67b13e7a3c35de27194b26e343473d3888fafe136bbc3389228ce2"
+    }
+  },
+  "libunce04fcf7c1a09": {
+    "reference": "libunwind/1.8.1",
+    "recipe_revision": "748a981ace010b80163a08867b732e71",
+    "package_id": "43fa1f00465b87aeec90099fb77dea1c74762c83",
+    "package_revision": "3ab32a468fb824cb7d7831c1b044a77e",
+    "manifest_sha256": "a8f743c3f0dcae0fc2d215e78a4497bf64021db7932ebfc4bf858728838430b6",
+    "content": {
+      "files": 14,
+      "sha256": "f62da65f4d31a3deda94c3171a65a37107cfe5440e7a7eae1ea82756e766fb54"
+    }
+  },
+  "lz43e1522dcdfb57": {
+    "reference": "lz4/1.10.0",
+    "recipe_revision": "982d9b673900f665a1da109e09c17cab",
+    "package_id": "5bc851010eb7b707e5cb2e24cb8ccf0f27989fa9",
+    "package_revision": "3b9d7018dd07208fbca984b947ebad67",
+    "manifest_sha256": "c1aa9aac3985110cfc3542e9bc8838489c233ba3386c2ad04bd17e0b35f2dd20",
+    "content": {
+      "files": 6,
+      "sha256": "0cbf0fa142176783ec90a3d0be2556f6d7a2b5ab072b801aae65a7f5d2099b13"
+    }
+  },
+  "nlohmadac73b5fbf5a": {
+    "reference": "nlohmann_json/3.11.3",
+    "recipe_revision": "ffb9e9236619f1c883e36662f944345d",
+    "package_id": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "package_revision": "552828a2560333bcbeff9d087ce0af0f",
+    "manifest_sha256": "2e6a08907ae5cef44263a5d71eb2c57e3fd47a6b2bff2b8ce0d6686179d2029d",
+    "content": {
+      "files": 50,
+      "sha256": "01bc14993ee4e995ebb7de0c4b14f9bc7321b4a526710a12d3847533762f30cd"
+    }
+  },
+  "openba5829973a121e": {
+    "reference": "openblas/0.3.30",
+    "recipe_revision": "aca4131c143d4c109923372e052c643c",
+    "package_id": "268c217a4857c7f7dd6400ea518c827d3d4931e6",
+    "package_revision": "10ad85e068eb2c140c12462ae534ec4b",
+    "manifest_sha256": "209c18fc56ef392a136b0622a57b45eb67aad9318cad91f0cf6605c90d7cb992",
+    "content": {
+      "files": 10,
+      "sha256": "7e33ac036450c04e78806aa23a5812d2bf9f6a80308fcdef4ae13770bc628322"
+    }
+  },
+  "opens8ebf155972f11": {
+    "reference": "openssl/3.3.2",
+    "recipe_revision": "9f9f130d58e7c13e76bb8a559f0a6a8b",
+    "package_id": "a1a6f3093a253bbfe6198400ec47117957ed3978",
+    "package_revision": "be73a0c14d161d17faca5daa1f6e0e51",
+    "manifest_sha256": "ccba995d3b2a00581f488add58ca2b7b73fe0b86749de3b7b2bcc7dd4c57b8c6",
+    "content": {
+      "files": 152,
+      "sha256": "e9a313e8327e2e95a91f014f8386e6fc411215b701086570de3562b7a3ecf184"
+    }
+  },
+  "opent4a370aebc08f1": {
+    "reference": "opentelemetry-cpp/1.23.0@milvus/dev",
+    "recipe_revision": "11bc565ec6e82910ae8f7471da756720",
+    "package_id": "7f745cd3e4dade4a91c45b96604e4141a3f80921",
+    "package_revision": "556ce18d391f4de2ffadc4860d4e36f2",
+    "manifest_sha256": "aad7d3acabecdcf1c0861355f326872f4110a8a8fde668e43233994901188eb1",
+    "content": {
+      "files": 622,
+      "sha256": "9ca21f87f087a5d4238d25b0744284a2b6e15ed146c6be15647be4ff274d0254"
+    }
+  },
+  "prome723ee0c48de24": {
+    "reference": "prometheus-cpp/1.2.4",
+    "recipe_revision": "0918d66c13f97acb7809759f9de49b3f",
+    "package_id": "3b9b7d65b0fa119d5ef7d3c8dcfba4d9829ce629",
+    "package_revision": "b1608f2a168629d634188145ad9a3b37",
+    "manifest_sha256": "3fbfc427df88b4a8a97cfc328984616c28898b3756b852d9e388d830183c46f5",
+    "content": {
+      "files": 27,
+      "sha256": "d4ab62a894979a58403c56e7b36aa30febd7a9d248fbe3f8717dac47b12abd75"
+    }
+  },
+  "proto4f34b6565075c": {
+    "reference": "protobuf/5.27.0@milvus/dev",
+    "recipe_revision": "42f031a96d21c230a6e05bcac4bdd633",
+    "package_id": "85681b6e7b11ed1c61c1a4b3fb18721bf3a9bcc5",
+    "package_revision": "35bedb60c7cebaec15beeb3a781a36a7",
+    "manifest_sha256": "9f512d378804f8182ae3de5ec05ebc1dfb7b994b2960c43a9c66981b08cba292",
+    "content": {
+      "files": 267,
+      "sha256": "084d0a9d6318dcd3c11a2f298e9a8f283326ff07d81d891348033f4f7142f8f4"
+    }
+  },
+  "re298280a0bc8a15": {
+    "reference": "re2/20230301-milvus-regex1@milvus/dev",
+    "recipe_revision": "836c4df4da0690eb2122225b136b04b2",
+    "package_id": "9cfa05153451ffad9f01d411addf55f9bb397909",
+    "package_revision": "d97cf03844618dac024cf2311d555766",
+    "manifest_sha256": "873132a3ba26f91751ab77bef788ac7b0358fcfb9451e4ade48321038e1c42fc",
+    "content": {
+      "files": 7,
+      "sha256": "2ed5943d3f08855bf7e608e9bae115f2f0a762a0035a42803044f759abca92ee"
+    }
+  },
+  "snapp6bd00a948bf2b": {
+    "reference": "snappy/1.2.1",
+    "recipe_revision": "b940695c64ccbff63c1aabd4b1eee3f3",
+    "package_id": "495bfe7cb1c576be77d4b5a7f9765154d1371c6d",
+    "package_revision": "7d13d4721ed630fb4e814d1c4b0e0e3a",
+    "manifest_sha256": "7c1abda00e82ce4df31800009affced5cf8739d23d05205262a9b4c3452ccba3",
+    "content": {
+      "files": 6,
+      "sha256": "b68ce8bcb6c99b455f7268be3babc2accb0b133ad711e1061cb46c4d03d27d2b"
+    }
+  },
+  "xxhasd2b1c0a6c1b7b": {
+    "reference": "xxhash/0.8.3",
+    "recipe_revision": "caa6d0af1b951c247922e38fbcebdbe6",
+    "package_id": "4859c9be24922e0b2530ebc60dcc8cdb3e027c32",
+    "package_revision": "cafea62a0d682ea09b00e5ec90abe249",
+    "manifest_sha256": "0c490b89fa04610dee63124a631228b459c5598c3281f83ea7cba2d8072e92c6",
+    "content": {
+      "files": 5,
+      "sha256": "f6c06d4c3b61aec5939bc670911633e6a96e50c57518346ca31640e0260d59b1"
+    }
+  },
+  "xz_utc12c8994309ed": {
+    "reference": "xz_utils/5.4.5",
+    "recipe_revision": "fc4e36861e0a47ecd4a40a00e6d29ac8",
+    "package_id": "9a7f5466b6926f6dc790c94d617e893533d5c141",
+    "package_revision": "3fdcc7cffa8d7504c2cb789844d031d4",
+    "manifest_sha256": "825c48a02b9be64dafc4ef078ce7cb54227c32b7f1f2862998c0ff6d64a8feda",
+    "content": {
+      "files": 43,
+      "sha256": "8803be4b8b9ff9309355b5bf731c3465f8b3a1a09809c95b1af8fd70dcf55837"
+    }
+  },
+  "zlib8e537c9b05464": {
+    "reference": "zlib/1.3.1",
+    "recipe_revision": "8045430172a5f8d56ba001b14561b4ea",
+    "package_id": "5bc851010eb7b707e5cb2e24cb8ccf0f27989fa9",
+    "package_revision": "beae98ffc486b775dfd4865db1a26d8f",
+    "manifest_sha256": "bc912e5cb72395b0c4323fbd5adfc646b21a2a0ad0e6a220addf68f4e58d5c4a",
+    "content": {
+      "files": 4,
+      "sha256": "22e0af5a94334f7c19263bd1afe7271a61fa6856df155b4ac81687e2b2e19cd9"
+    }
+  },
+  "zstd03810ddf833f1": {
+    "reference": "zstd/1.5.5",
+    "recipe_revision": "70dc5eb8ea16708fc946fbac884c507e",
+    "package_id": "6206433c0090726339df66944c08a22dabdd3141",
+    "package_revision": "3f2a20923c63f3c0709da92c557f61f2",
+    "manifest_sha256": "be7bbdb96042549dd9485236dcddb942a4040e0f9819a687e10fe4289311b78e",
+    "content": {
+      "files": 11,
+      "sha256": "7acab0bfaabd9c21e8720234d4420fa85f504ec50497670003d25efc9cf0edbb"
+    }
+  }
+}

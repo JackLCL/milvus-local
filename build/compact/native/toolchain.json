@@ -1,0 +1,97 @@
+[
+ {
+  "name": "_openmp_mutex",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda",
+  "sha256": "1dd3fffd892081df9726d7eb7e0dea6198962ba775bd88842135a4ddb4deb3c9"
+ },
+ {
+  "name": "binutils_impl_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-64-2.40-ha1999f0_7.conda",
+  "sha256": "230f3136d17fdcf0e6da3a3ae59118570bc18106d79dd29bf2f341338d2a42c4"
+ },
+ {
+  "name": "binutils_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/binutils_linux-64-2.40-hb3c18ed_9.conda",
+  "sha256": "b88a28156805c12e8ad363f49e27da26c176ed340b0f96cb9b6450bf7a6047f1"
+ },
+ {
+  "name": "gcc_impl_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/gcc_impl_linux-64-12.3.0-h58ffeeb_13.conda",
+  "sha256": "a6039b425279c4e080ac019d393ccb1b082698d48b83ec5660d96ef3c849b6a9"
+ },
+ {
+  "name": "gcc_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/gcc_linux-64-12.3.0-h9528a6a_9.conda",
+  "sha256": "e8f7b8dbe97b6115d212fa9e2b9a53b960db09fd9bc5fb903e401f35507f161f"
+ },
+ {
+  "name": "gxx_impl_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/gxx_impl_linux-64-12.3.0-h2a574ab_13.conda",
+  "sha256": "34225c17afdd49219220d9fad1bc5b0b1bdc01c5e2faa8eb75f4fe471758bdc1"
+ },
+ {
+  "name": "gxx_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/gxx_linux-64-12.3.0-ha28b414_9.conda",
+  "sha256": "8e1068c185f0558933a7d7aa1fb1d310ac3e1acf219f4926925733a8c333971a"
+ },
+ {
+  "name": "kernel-headers_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/noarch/kernel-headers_linux-64-4.18.0-he073ed8_9.conda",
+  "sha256": "41557eeadf641de6aeae49486cef30d02a6912d8da98585d687894afd65b356a"
+ },
+ {
+  "name": "ld_impl_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.40-hf3520f5_7.conda",
+  "sha256": "764b6950aceaaad0c67ef925417594dd14cd2e22fff864aeef455ac259263d15"
+ },
+ {
+  "name": "libgcc",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_10.conda",
+  "sha256": "33ebbb8512f7df4586553b20f8b3639cb7c317eff04f77157a24d5c5d9b7f108"
+ },
+ {
+  "name": "libgcc-devel_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-64-12.3.0-h6b66f73_113.conda",
+  "sha256": "60c21686f4a715106fba21b1c22401710fd9f288a6402d6fdc65aa14e66e0ec7"
+ },
+ {
+  "name": "libgcc-ng",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libgcc-ng-16.2.0-h69a702a_10.conda",
+  "sha256": "00f1b7ccc55c427041791ccc86d1c4d812fa11ff0178c4753f06dd146d620c2a"
+ },
+ {
+  "name": "libgomp",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_10.conda",
+  "sha256": "8f10809bcc745bca927dabc57eac358045e22aa1382a07af40253d2c55b9dfd8"
+ },
+ {
+  "name": "libsanitizer",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libsanitizer-12.3.0-hb8811af_13.conda",
+  "sha256": "78e8578e875fddcd96d626f7ceebe1cda167c2435a87bacf15c2f02ae966ffcf"
+ },
+ {
+  "name": "libstdcxx",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-16.2.0-h934c35e_10.conda",
+  "sha256": "e1f2d7ab4cbb175629a609b0386d20db4ef0b7da3dcf2775c130fd0a994ddb44"
+ },
+ {
+  "name": "libstdcxx-devel_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-12.3.0-h6b66f73_113.conda",
+  "sha256": "d1993225de21943f76a3cc5cb7d55f88be225001a988068e673171bed130d180"
+ },
+ {
+  "name": "libstdcxx-ng",
+  "url": "https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-ng-16.2.0-hdf11a46_10.conda",
+  "sha256": "e77b462d4580267d3e2544fef6a1c1ca66eb8d631a52a04d6a954ec7696638ec"
+ },
+ {
+  "name": "sysroot_linux-64",
+  "url": "https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda",
+  "sha256": "c47299fe37aebb0fcf674b3be588e67e4afb86225be4b0d452c7eb75c086b851"
+ },
+ {
+  "name": "tzdata",
+  "url": "https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda",
+  "sha256": "2b7ca858879f183ce2dcc65b300f48a0133d5430550f35b23d80d405a0788dbf"
+ }
+]

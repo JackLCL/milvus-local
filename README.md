@@ -1,22 +1,30 @@
 # Milvus Local
 
-[简体中文](README.zh-CN.md) · [Local build demo](docs/milvus-local-quickstart.mp4) · [Build from source](BUILD.md)
+## Install and start
 
-**Run native Milvus locally.** Apps and agents share a persistent database in one process. Running the service requires no Docker or separate setup for etcd or object storage.
+**Linux x86-64** (`x86_64`, 89.79 MB)
+
+```bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh | bash
+```
+
+**Linux ARM64** (`aarch64`, 88.91 MB)
+
+```bash
+curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install-arm64.sh | bash
+```
+
+Choose the command that matches `uname -m`. The installer verifies the download, installs `~/.local/bin/milvus` and starts the service. When `Ready` is `true`, connect to `http://127.0.0.1:19530`.
+
+Milvus Local runs a persistent vector database in one process. Apps and agents can share it without Docker or separate etcd and object storage services.
+
+The [v3.0.8-local.2 developer preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) requires Linux with 4 KiB pages, Bash, curl and a home directory that allows executables. If you already have another version installed, back up your data and try the preview under a fresh account.
+
+[Platform requirements](release/README.md) · [Verify signatures](release/signing/README.md) · [Build from source](BUILD.md) · [Watch the demo](docs/milvus-local-quickstart.mp4)
 
 <p align="center">
   <img src="docs/milvus-local-demo.gif" width="800" alt="Install and start Milvus Local with curl, check readiness, insert and search three memories with PyMilvus, then run milvus stop.">
 </p>
-
-## Install and start
-
-This is a **Linux x86-64 source preview**. Prepare the [build environment](BUILD.md#prerequisites), including Docker and tens of GiB of temporary disk space. Then build, install and start with one command.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install.sh | bash
-```
-
-The [installer](install.sh) fetches a pinned revision, builds it in a temporary directory and verifies the package. When you see `"ready":true`, connect to `http://127.0.0.1:19530`. If you already have a checkout, run `make install` from the repository root.
 
 ## Run a search
 
@@ -47,6 +55,8 @@ Agents can read `ready` and `uri` from `milvus status --json`. Data stays in `~/
 ## Runtime footprint
 
 The default source build produces a **162.55 MB** self-extracting package. We verified startup with 1 CPU, 512 MiB RAM and a 2 GiB workspace. [See startup time, memory and read/write measurements](docs/measurements.md).
+
+To build on Linux x86-64, prepare the [build environment](BUILD.md#prerequisites) and run `make install` or use the [source installer](install.sh).
 
 ## Choose a deployment
 

@@ -1,0 +1,22 @@
+{
+  "milvus-common": {
+    "url": "https://codeload.github.com/zilliztech/milvus-common/tar.gz/5555ae1e9675249963c5ffa27d65e8d0f2de3739",
+    "sha256": "45843096fdeaca75b34b7429b8c577c6d5ee0e1df400a0866b0e09ed6626c34d"
+  },
+  "knowhere": {
+    "url": "https://codeload.github.com/zilliztech/knowhere/tar.gz/refs/tags/v3.0.21",
+    "sha256": "d8753aaf99200539923635317ff180bb6560018cb16755045b6105fc567e439f"
+  },
+  "svs": {
+    "url": "https://github.com/intel/ScalableVectorSearch/releases/download/v0.5.1/svs-cpp-runtime-bindings.tar.gz",
+    "sha256": "0f56683e7759ed953a8becff092228c3afa14690c427bb76dd3f80a4ac535130"
+  },
+  "core": {
+    "url": "https://codeload.github.com/milvus-io/milvus/tar.gz/5cb562accd9a7228bda1a4310f00171f3aee2547",
+    "sha256": "974601caf67d28c03fd6d554a87aa1603e760a3d0f853dffee8a448fd6be3aa2"
+  },
+  "storage": {
+    "url": "https://codeload.github.com/milvus-io/milvus-storage/tar.gz/2b00448b15b950b36cc9589c4d3a25d78e35fc1f",
+    "sha256": "6a1fbc7be52a2701593f60abfc76b05d51f6af1aca9dd09d289c3dbe3ffe21ef"
+  }
+}

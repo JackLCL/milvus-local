@@ -1,0 +1,13 @@
+{
+  "assets": {
+    "install-arm64.sh": "51a4c6b5be05ad7edea1d520e3d976049b977e5fd5001140917daed7f3901902",
+    "lindera-ipadic-3.0.8-arm64.bin.gz": "2191c599172401451441bb614825f451dc18840a0f70ea5e477f4f14ee49744a",
+    "lindera-ko-dic-3.0.8-arm64.bin.gz": "e06ecd994d40bc7ae67ebbdf79c796c295be000b53688b89aa3041f5dd3077f6",
+    "lingua-3.0.8-arm64.bin": "4c86e77a58214d7d74259c5ccea28460ffb174f30c9c57592bbc0e037bb09c6a",
+    "milvus-local-v3.0.8-local.2-linux-arm64-notices.tar.gz": "9d835d508339e96c95e287f8ebb5882e46fc7571751346d68c74c7674c074923",
+    "milvus-local-v3.0.8-local.2-linux-arm64-sources.tar.gz": "2890d3b15e60e7dd6f6e32e71b55db6fb1646ecdbdb99790d7fde601cfc24519",
+    "milvus-local-v3.0.8-local.2-linux-arm64.run": "24235676e05881505d57db3776a661111314562b9fb409fe185c44470b559787"
+  },
+  "installed_bytes": 546454960,
+  "installed_sha256": "3cc9d989fdf2def24a2eb858f4d396f672cc4f9be97f2c2f366d376adae3d477"
+}

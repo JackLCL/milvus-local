@@ -1,6 +1,6 @@
 # Milvus Local 和 Standalone 同机对比
 
-[English](measurements.md) · [返回 README](../README.zh-CN.md)
+[English](measurements.md) · [返回 README](../README.md)
 
 本次对比使用 **Milvus Local v3.0.8-local.2** 和 Docker Compose 部署的 **Milvus Standalone 3.0.8**。第 1 轮先测 Local，后续先测 Standalone。各次均从空目录启动，使用相同的向量和查询。
 
