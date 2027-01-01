@@ -1,12 +1,16 @@
-# Milvus Local v3.0.8-local.2 同版本验收
+# Compare Milvus Local with Standalone 3.0.8
 
-核对版本化安装包、构建清单和 CLI 的 Local 版本。SDK 与 CLI 的 `version` 仍为 `3.0.8`，CLI 的 `local_version` 为 `3.0.8-local.2`。请保留 `out/milvus-local-v3.0.8-local.2-linux-amd64.run`。
+This Linux x86-64 acceptance suite compares a local build of Milvus Local v3.0.8-local.2 with Milvus Standalone 3.0.8 running under Docker Compose. Each test creates disposable instances. Local uses Woodpecker for its write-ahead log and the Compose fixture uses the default RocksMQ. Compare behavior, recovery and [backup migration](../../migration/MILVUS_BACKUP.md) through the public interfaces. The two services have different on-disk layouts.
 
-用本仓库生成的 Linux x86-64 包，与原生 Milvus 3.0.8 Docker Compose Standalone 做黑盒对照。Standalone 使用默认 RocksMQ。Local 使用 Woodpecker。测试分别创建临时实例，只检查行为、数据恢复和迁移，不能据此交换两个实例的工作目录。
+The SDK and CLI `version` fields report Milvus core version `3.0.8`. The CLI's `local_version` reports `3.0.8-local.2`. The directory name and `C2_*` variables retain an earlier internal name for the Local build under test.
 
-## 运行
+## Prepare the test host
 
-在仓库根目录按项目说明构建。需保留 `out/milvus`、`out/milvus.run`、`out/manifest.json`、`out/release.json` 和 `.cache/engine-v2/core`。核心源码可从上游固定版本压缩包解出，不依赖 Git 历史。准备测试依赖和同版镜像后运行以下命令。结果目录必须是新的，运行期间不要替换待测文件。
+These dependencies are for contributors running the comparison. To run the prebuilt database, see the [quickstart](../../README.md#install-and-start).
+
+1. Follow the [build instructions](../../BUILD.md). Keep `out/milvus`, `out/milvus.run`, `out/milvus-local-v3.0.8-local.2-linux-amd64.run`, `out/manifest.json`, `out/release.json` and `.cache/engine-v2/core` together. The core tree can come from the pinned archive without Git history. Keep the build unchanged for the entire test.
+2. Use a Linux host with user, network and PID namespaces, `ip`, `slirp4netns`, a local Docker daemon with Compose v2, uv, Python 3.11, Go, Java, Maven, Node.js and npm. The suite expects the local Docker socket at `/var/run/docker.sock`.
+3. Run the following commands from the repository root. Setup prepares `.cache/testsdk`, Milvus Backup 0.6.4, pinned images and the test model at `out/compact-v2/lingua-3.0.8-amd64.bin`. Two cold-start cases require HTTPS access to `static.crates.io`. The runner downloads the Milvus 3.0.8 Go protocol module if it is missing.
 
 ```bash
 bash tests/setup.sh
@@ -14,20 +18,26 @@ out=".cache/accept/core-$(date +%s)"
 bash experiments/c2_acceptance/run.sh --core "$out"
 ```
 
-- 测试环境需要 Linux 用户、网络和 PID 命名空间、`ip`、`slirp4netns`、本机 Docker 和 Compose v2、uv、Go、Java、Maven、Node.js 和 npm。测试依赖包括 `.cache/testsdk`、官方 Milvus Backup 0.6.4 和镜像测试使用的 `out/compact-v2/lingua-3.0.8-amd64.bin`。两个冷启动场景需能通过 HTTPS 访问 static.crates.io。缺少 3.0.8 版 Go 协议时脚本会先从模块仓库下载。
-- `--core` 为默认模式，涵盖安装与错误处理、单进程及重复启停、客户端与管理、RPC 与 HTTP 入口、功能、鉴权、复制、恢复中断、写入确认后崩溃、备份及双格式迁移。Local 不接收外部数据库地址。Compose 使用独立临时项目、回环端口及测试凭据。
-- `--full` 在核心测试之外，顺序执行 1 核 512 MiB 运行、磁盘压力下确认写入和满盘恢复。每项使用新建的 1 GiB 文件作为 ext4 回环文件系统，需要 cgroup v1、两个可用逻辑核、`mkfs.ext4` 和非交互式 sudo 挂载权限。没有这些条件时先运行核心模式，未执行项列在 `not_run`，不会记录为通过。
-- 安装器、引擎、包大小及源码输入分别通过清单和摘要交叉核对。本轮选择写入 `identity.json`。13 个源码文件使用上游锁定版本的 SHA-256，HTTP v2 处理器也允许本仓库的指定补丁版本。另提取同版容器中的原生程序核对 149 个 RPC 描述符。局部源码校验仅覆盖列出的文件，不能证明整个构建链的来源。
-- 结果中的 `cases.csv` 记录用例，`rpc.csv` 记录入口响应和两端正向证据。两边共同报错、上游未实现和单节点无法执行的操作分开计数。入口响应一致不能证明该功能成功。完整安装、故障和迁移的原始校验保留在各自子目录中。
-- 备份检查从真实本地实例取数，源端及其对象存储关闭后再分别恢复到两个全新的 Compose 实例。检查 snapshot 与 binlog 两种路径、字段、分区、索引、浮点向量、删除与更新、自动主键及备份后新增行的隔离。
-- 运行器退出 0 表示本次选中的本地检查全部通过。1 表示有 FAIL 或 BLOCKED，包括管理探针及 RPC 正向证据门槛。2 表示汇总时发现缺失或无法比较的证据。预检或夹具启动也可能在生成报告前直接失败，不能凭退出码判定可用。请核对 `acceptance.json` 的 `gates`、`counts` 和 `errors`。
-- `external-status.json` 单列跨版本升级回滚、Operator、SaaS、物理断电和公开渠道安装。外部证据缺失时记录 BLOCKED，不影响本地结果。验收脚本不会代为连接这些外部目标。导入证据规范见 [external.md](external.md)。
+Each run requires a new output directory. The runner creates private Local instances, Compose projects, loopback ports and test credentials. It accepts no existing database endpoint.
 
-可以用环境变量 `MILVUS_LOCAL_MAX_DOWNLOAD_BYTES` 指定下载体积的严格上限，按字节比较。不设置时只记录包大小。离线复核时请使用与测试时相同的预算。
+## Choose a profile
 
-## 离线复核
+- **Core** (default) covers installation and failure handling, single-process operation, repeated starts and stops, [SDK interoperability](sdk/README.md), [administration](admin/README.md), RPC and HTTP endpoints, [data and search](features/README.md), [authentication](auth/README.md), replication, interrupted recovery, crashes after acknowledged writes and backup migration in both formats. The additional [RPC checks](rpcmore/README.md) and [external collection tests](rpcexternal/README.md) distinguish successful operations from matching error responses.
+- **Full** adds three sequential tests for a one-CPU, 512 MiB budget, acknowledged writes under disk pressure and recovery after running out of space. Each test creates a fresh 1 GiB ext4 loopback filesystem. Use an isolated host with cgroup v1, two available logical CPUs, `mkfs.ext4` and noninteractive sudo access for the loopback mount, permissions and cleanup. Replace `--core` with `--full` and choose a new output directory. The core profile lists omitted checks in `not_run`.
 
-在可信的结果副本上运行。保留 `identity.json`、`stages.txt` 及各分组的 JSON 和 JSONL。不要共享含私有配置或临时凭据的原始日志和失败工作区。复核程序只使用 Python 标准库。它重建本地与外部汇总及两个 CSV 文件，负向测试在独立临时目录修改副本。
+Set `MILVUS_LOCAL_MAX_DOWNLOAD_BYTES` to a positive integer to require a package strictly smaller than that byte count. Leaving it unset records the size without enforcing a limit. Use the same budget when reviewing results offline.
+
+## Read the evidence
+
+- `identity.json` records the profile, executable and package digests, sizes and source checks. The suite compares 13 source files with upstream SHA-256 values and allows the repository's specific HTTP v2 handler patch. It also extracts the server from the pinned container image to check 149 RPC descriptors. These checks cover selected inputs only.
+- `cases.csv` lists individual cases. `rpc.csv` relates endpoint responses to successful scenarios on both sides. Shared errors, unimplemented methods and operations requiring additional nodes are distinct outcomes. Matching response codes alone cannot establish feature support.
+- The installation, fault and migration directories contain the detailed records. For migration, the suite takes data from a live Local instance, stops the source and its object store, then restores snapshot and binlog archives into separate fresh Compose targets. Checks include fields, partitions, indexes, float vectors, deletions, updates, automatic IDs and exclusion of writes after the backup cutoff.
+- Inspect `gates`, `counts` and `errors` in `acceptance.json`. Exit code 0 means all selected local checks passed. Code 1 indicates at least one `FAIL` or `BLOCKED` result, including unresolved admin probes or missing positive RPC evidence. Code 2 indicates missing or inconsistent evidence during evaluation. Preflight or setup failures can also stop a run before it produces a report.
+- `external-status.json` reports upgrade and rollback, Kubernetes Operator, managed cloud, physical power loss and public installation separately. Missing external records produce `BLOCKED` without changing the local result. The suite only reads [imported evidence](external.md) for these checks.
+
+## Review a run offline
+
+Use a trusted copy of the output directory, including `identity.json`, `stages.txt` and all group JSON and JSONL files. Avoid sharing private logs, credentials or failed workspaces. Set `out` to that copy. The Python standard library is sufficient for the following commands.
 
 ```bash
 bash experiments/c2_acceptance/run.sh --report "$out"
@@ -35,4 +45,4 @@ C2_EVIDENCE="$out" python3 -BS experiments/c2_acceptance/test_report.py
 python3 -BS experiments/c2_acceptance/test_external.py
 ```
 
-核心模式的负向测试跳过两项只对完整模式有意义的 1C 证据检查。外部检查自测使用合成数据，不计入产品验证结果。
+The report command rewrites the local and external summaries and both CSV files. Negative tests modify temporary copies. The core profile skips two checks that require the full profile's one-CPU evidence. The external validator tests use synthetic records.

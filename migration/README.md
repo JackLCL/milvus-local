@@ -1,42 +1,46 @@
-# 从 Milvus Local 迁移一个集合
+# Export one collection with a native snapshot
 
-> 如需标准的 Milvus Backup 归档，优先阅读[官方工具使用说明](MILVUS_BACKUP.md)。本页说明单集合原生快照脚本，产物使用自定义磁盘清单。
+For routine backups and migrations, start with the built-in [Milvus Backup commands](MILVUS_BACKUP.md). They support Linux x86-64 and ARM64 without Python. The optional [snapshot.py](snapshot.py) script here creates a different disk format with its own manifest. Only use it when you need a single collection and control both local deployments.
 
-`snapshot.py` 使用 Milvus 3.0.8 原生快照，将默认数据库中的普通集合导出到磁盘，再恢复到同版本 Standalone 或分布式集群的新集合。它独立于安装包，日常使用 Local 无需安装 Python。此工具仅支持可信本机的 HTTP 服务，不连接云端。
+The script exports a regular collection from the default database of Milvus Local 3.0.8. It restores to a new collection on a Milvus 3.0.8 Standalone or distributed deployment. Both Milvus and MinIO must be reachable on trusted HTTP loopback endpoints. This script has no cloud target.
 
-## 导出
+## Export
 
-在独立仓库根目录运行以下命令。准备 Python 3.11 虚拟环境，安装测试使用的锁定依赖。已配置 SDK 测试环境时可直接使用 `.cache/testsdk/venv/bin/python`。
+Start Milvus Local and pause writes and schema changes. Choose an existing collection in place of `notes` and a new directory in place of `./notes-backup`. Run the commands from the repository root as the user running Local. If you already have the SDK test environment, use `.cache/testsdk/venv/bin/python` and skip virtual environment setup.
 
 ```bash
 python3.11 -m venv .cache/migration-venv
 source .cache/migration-venv/bin/activate
 python -m pip install -r tests/sdk/requirements.txt
-milvus status
+~/.local/bin/milvus status
 python migration/snapshot.py export notes ./notes-backup
 ```
 
-- 将 `notes` 换成源集合名。导出目录必须尚不存在。脚本从 `MILVUS_LOCAL_HOME` 指定的目录读取本机实例信息，默认使用 `~/.milvus`。
-- 建议暂停写入及表结构变更。脚本先 flush 并创建快照，只迁移该时间点的数据。快照创建后产生的写入不自动同步。
-- 目录包含原生对象、原始对象键与元数据路径、每个文件的 SHA-256 和清单校验值。脚本不将认证凭据写入清单。数据包包含业务数据，须妥善保护并整体复制。校验用于发现损坏，仅恢复可信来源的数据包。
+The script reads the instance configuration from `MILVUS_LOCAL_HOME` (default `~/.milvus`) and checks ownership of the running process using `/proc`. It flushes the collection and creates a point-in-time snapshot. Later writes remain on the source.
 
-## 恢复
+Copy the entire export directory. It contains the native objects, original keys, metadata location, a SHA-256 for each file and a checksum for the manifest. The manifest omits credentials. Protect the directory as application data and restore only exports from a trusted source. Checksums detect corruption but cannot establish who supplied the files.
 
-目标 Milvus 和 MinIO 必须在 `127.0.0.1` 上提供独立端口，目标 Milvus 已配置使用该 MinIO 的 `milvus-local` 桶。以下示例中 `29530` 是目标 Milvus 端口，`29000` 是目标 MinIO S3 API 端口，请按实际映射替换。脚本使用环境变量读取目标桶凭据，可在 Bash 中隐藏输入。
+## Restore
+
+Configure the target Milvus instance to use the `milvus-local` bucket in its MinIO service. Expose Milvus and the MinIO S3 API on separate ports on `127.0.0.1`. The example uses `29530` and `29000`. Replace these values with your port mappings. The script expects an unauthenticated local Milvus endpoint, the default database, S3 region `us-east-1` and a MinIO server that supports conditional writes. Each object must fit in one PUT of at most 5 GiB.
+
+Choose a new collection name. In Bash, pass the destination credentials through the environment without displaying them.
 
 ```bash
 (
-  read -rs -p 'MinIO access key ' TARGET_S3_ACCESS_KEY; echo
-  read -rs -p 'MinIO secret key ' TARGET_S3_SECRET_KEY; echo
+  read -rs -p 'MinIO access key ' TARGET_S3_ACCESS_KEY
+  echo
+  read -rs -p 'MinIO secret key ' TARGET_S3_SECRET_KEY
+  echo
   export TARGET_S3_ACCESS_KEY TARGET_S3_SECRET_KEY
   python migration/snapshot.py restore notes_copy ./notes-backup --port 29530 --s3-port 29000
 )
 ```
 
-恢复前先校验全部本地文件。若目标集合或该快照的对象前缀已存在，脚本会退出。每个对象均按原键条件写入，再读回校验。全部验证完成后才提交恢复任务。完成后请用 SDK 加载目标集合，对照行数、主键、索引与实际搜索结果，确认无误后再切换应用。
+The script verifies the local files and stops if the destination collection or object prefix exists. It uploads each object under its original key with a conditional write and verifies it by reading it back. The restore job starts only after verification. Load the restored collection with an SDK and compare row counts, primary keys, indexes and representative search results before switching applications.
 
-## 限制和清理
+## Scope and cleanup
 
-- 需要支持条件写入的 MinIO，单个对象最大 5 GiB。目标使用默认数据库、无鉴权的本地 Milvus 和 `us-east-1` 区域的 S3 API。仅覆盖原生快照支持的集合内容，账号、权限、别名、其他数据库与完整实例配置不在迁移范围内。
-- 预留源快照、导出对象、本地目录和目标恢复副本所需空间。快照及两端的暂存对象会保留。源快照名和任务 ID 会输出到终端。确认迁移结果后，等服务端释放快照引用，再用 SDK 的 `drop_snapshot` 清理本次创建的快照。清理对象前务必核对本次清单和依赖关系。
-- 两个服务端任务分别最多轮询 30 分钟。超时不会取消后台任务。故障时可能已写入部分对象，请先检查任务状态和目标集合。脚本不会主动删除数据，也不支持断点续传。需重新操作时请在确认任务结束后导出到一个新目录，使用未占用的目标集合名。
+- The export covers collection content supported by native snapshots. Accounts, privileges, aliases, other databases and instance-wide settings stay outside the bundle.
+- Reserve space for the source snapshot, exported objects, local files and restored data. The snapshot and staged objects on both sides remain after transfer. Record the snapshot name and job IDs printed by the script. Once you have verified the migration and the server has released its references, use the SDK's `drop_snapshot` for this snapshot. Check the manifest and dependencies before removing any objects.
+- The script polls each server job for up to 30 minutes. A timeout leaves the job running. Check its state and the destination collection before retrying. The script neither deletes partial uploads nor resumes them. If you must start over, wait for the old job to finish and use a new export directory and unused collection name.

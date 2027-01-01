@@ -12,7 +12,7 @@ For the optional strict path use Bash 4+, standard GNU tools, curl, and a truste
 bash release/signing/install-strict.sh "$TRUSTED_COMMIT" --json
 ```
 
-The command chooses the installer and self-extracting package for the host CPU. It uses the fixed GitHub release URL. It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh`. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
+The command chooses the installer and self-extracting package for the host CPU. It uses the fixed GitHub release URL. It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh` on x86-64 or `install-arm64.sh` on ARM64. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
 
 For a full local copy, put all release assets in a separate flat directory. The automatically generated GitHub source archives are outside this asset set. Verify every file, optionally supplying the independently reviewed manifest digest as the third argument.
 

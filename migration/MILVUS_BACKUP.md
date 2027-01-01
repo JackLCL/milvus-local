@@ -1,38 +1,56 @@
-# 在 Milvus Local 使用官方 Milvus Backup
+# Back up, restore and migrate Milvus Local
 
-Milvus Local v3.0.8-local.2 的三条命令直接调用 [Milvus Backup v0.6.4](https://github.com/zilliztech/milvus-backup/releases/tag/v0.6.4)。安装和启动 Local 不下载备份程序，不需要 Docker 或 Python。首次执行有效的备份操作时，CLI 才从 GitHub 下载对应 Linux amd64 或 arm64 的发行包，校验压缩包和可执行文件的 SHA-256。后续每次使用都会复核缓存文件。默认缓存为 `~/.milvus/tools/milvus-backup/0.6.4/milvus-backup`。
+Use `milvus backup` to save a portable archive, `milvus restore` to open a copy in Local, or `milvus migrate` to restore into another deployment. All three commands run without Python or Docker on the Local host. They call [Milvus Backup v0.6.4](https://github.com/zilliztech/milvus-backup/releases/tag/v0.6.4) when needed.
 
-内网可以设置 `MILVUS_BACKUP_URL`，指定相同版本和架构的完整官方压缩包，例如 `file:///mnt/mirror/milvus-backup_0.6.4_Linux_x86_64.tar.gz`。也支持 HTTPS 和本机回环 HTTP 镜像。校验失败时会停止。日常运行只有 Local 服务进程，备份操作会短暂启动官方工具。操作期间，其他生命周期命令需要等待操作锁。
+For Milvus Local v3.0.8-local.2, the CLI selects the Linux x86-64 or ARM64 backup tool. The [same-version acceptance suite](../experiments/c2_acceptance/README.md) tests Linux x86-64 with Milvus 3.0.8 Standalone under Docker Compose. It closes the source and its object store, then restores snapshot and binlog archives to separate fresh targets. Check each target environment independently. Cloud recovery remains unverified.
 
-## 先备份，再验证恢复
+## Back up and check a local copy
 
-暂停源集合写入。以下例子假设 Local 正在运行，且已有数据。备份目录的父目录需要存在，请在安装目录之外指定一个新目录。省略目录时默认使用当前路径的 `backup`，已有目录不会被覆盖。
+The local backup and restore examples assume the default Local configuration with Milvus authentication off. The `TARGET_MILVUS_USER` and `TARGET_MILVUS_PASSWORD` variables apply only to an external migration target.
+
+Start Local with a collection you want to keep. Pause writes and schema changes, especially for backups spanning several collections. Use a new directory outside `MILVUS_LOCAL_HOME` (default `~/.milvus`) with an existing parent. The commands below assume `~/.local/bin` is on your `PATH`. You can also run `~/.local/bin/milvus` directly.
 
 ```bash
 milvus backup ./saved
 milvus restore ./saved --suffix _copy
+```
+
+Load the copied collection and compare its records and search results with the original. A suffix avoids name collisions on the same instance. To move the archive to an empty Local instance, copy the entire directory including `receipt.json`, start Local there and run `milvus restore ./saved`. The original service can be offline.
+
+The default directory for `milvus backup` is `./backup`. An existing directory is never overwritten. This example backs up only the `notes` collection in the default database. Replace `default.notes` with your database and collection name.
+
+```bash
 milvus backup ./logs-export --format binlog --filter default.notes --json
 ```
 
-原名恢复适合空实例。同一实例请使用后缀，命令不会请求删除或覆盖同名集合。要搬到另一台机器，把整个目录连同 `receipt.json` 复制过去，在目标 Local 启动后执行 `milvus restore ./saved`。可先关闭原实例。文件 SHA-256 能发现损坏，无法证明来源，请只恢复可信归档。
+| Format | What the CLI saves | Restore strategies |
+| --- | --- | --- |
+| `snapshot` (default) | Local stages the archive in its built-in object store under `backup/<name>/` and copies it to disk. | `restore_snap` preserves snapshot indexes. Use `--strategy import_snap` for row import and index rebuilding. |
+| `binlog` | Milvus Backup writes directly to disk. The CLI runs `l0compact` and keeps the original and a `_folded` copy. Allow space for both. | `merged_seg` is the default. `--strategy per_seg` restores individual segments. Use the folded copy because Milvus 3.0.8 can reject direct imports containing L0 deletions. |
 
-- 默认 `snapshot` 会先在源端自带的对象存储中生成 `backup/<name>/`，再导出完整的官方备份。恢复策略默认 `restore_snap`，可指定 `--strategy import_snap` 按行导入并重建索引。
-- `binlog` 直接备份到磁盘。Milvus 3.0.8 默认不允许直接导入某些含 L0 删除记录的归档。CLI 会调用官方 `l0compact`，同时保留原始备份与 `_folded` 副本，建议为此预留两份空间。默认恢复策略为 `merged_seg`，也支持 `--strategy per_seg`。
-- `--json` 返回一行。先检查退出码，再看 `status`、`backup`、`format`、`name` 和 `collections`。备份成功为 `backed_up`，本机恢复为 `restored`，自管目标为 `migrated`。其中 `name` 指向可交给官方工具的子目录。不要用服务启动时的 `ready` 判断迁移结果。
-- 非正常中断可能留下不完整目录。没有有效清单的目录不会被恢复。原始快照、对象存储中的暂存副本及磁盘归档都可能包含业务数据，应限制访问并安排清理。
+With `--json`, check the exit code and then read the single output record. A successful operation reports `status` as `backed_up`, `restored` or `migrated` for a self-managed target. The record includes `backup`, `format`, `collections` and `name`. The last field names the archive subdirectory you can pass to Milvus Backup. The service's `ready` flag describes server readiness only.
 
-## 迁移到 Docker Compose Standalone 或 Kubernetes Operator 集群
+### Tool download and archive safety
 
-两种部署使用同一条命令。准备目标 Milvus 服务及其实际使用的 S3 兼容存储。输入目标服务 URL、对象存储 URL、桶名和目标 Milvus 的存储根路径。CLI 需要能连接两个端点，快照模式还会请求 Milvus REST 的集合列表。目标必须能读取自己的桶。不要把 Local 的 S3 凭据带到目标端。
+- Installing and starting Local skips the backup tool. On first use, the CLI verifies the downloaded archive and extracted executable with SHA-256. Subsequent runs recheck the cached executable at `~/.milvus/tools/milvus-backup/0.6.4/milvus-backup` by default. Operations start a temporary process and hold the instance lock, so other lifecycle commands may wait.
+- Set `MILVUS_BACKUP_URL` to the complete, matching official archive URL for an internal mirror. HTTPS, loopback HTTP and absolute local file URLs work. An x86-64 example is `file:///mnt/mirror/milvus-backup_0.6.4_Linux_x86_64.tar.gz`. Verification failures stop the operation.
+- Keep backups on independent storage. Protect the original snapshot, staged objects and local archives. The CLI checks file hashes against the receipt before restore. Only restore trusted archives. An interrupted export can leave a partial directory without a valid receipt. Inspect it and use a new directory for the next attempt.
+- Copying a live `~/.milvus/data` directory does not produce a Milvus Backup archive. The [single-collection snapshot script](README.md) also uses a separate manifest format.
 
-示例使用仅绑定本机的端口。对于 Kubernetes，可在两个终端分别执行以下命令。按实际 Service 名称修改，保持转发直到恢复并验收完成。对于 Compose，直接使用容器映射到宿主机的端口。
+## Migrate to Standalone or a Kubernetes Operator cluster
+
+This is a one-time transfer. Write activity after the backup cutoff stays on the source. Use a target Milvus endpoint and the S3-compatible storage that the target actually uses. The CLI needs access to both endpoints. Snapshot restore also lists collections through the target's Milvus REST API. Confirm that the target can read its bucket.
+
+For Docker Compose, use the published host ports. For Kubernetes, set `NAMESPACE` and `INSTANCE`, adjust the Service names for your deployment and run one forward in each of two terminals. Keep both running until you verify the restored data.
 
 ```bash
 kubectl -n "$NAMESPACE" port-forward svc/"$INSTANCE"-milvus 29530:19530 --address=127.0.0.1
 kubectl -n "$NAMESPACE" port-forward svc/"$INSTANCE"-minio 29000:9000 --address=127.0.0.1
 ```
 
-通过环境或密钥管理器设置 `TARGET_S3_ACCESS_KEY` 和 `TARGET_S3_SECRET_KEY`。启用 Milvus 鉴权时同时设置 `TARGET_MILVUS_USER`、`TARGET_MILVUS_PASSWORD`。按需设置 `TARGET_S3_REGION`，默认 `us-east-1`。再运行以下命令。
+Supply the destination's `TARGET_S3_ACCESS_KEY` and `TARGET_S3_SECRET_KEY` through the environment or a secret manager. Do not reuse Local's object store credentials. If Milvus authentication is enabled, set both `TARGET_MILVUS_USER` and `TARGET_MILVUS_PASSWORD`. The default `TARGET_S3_REGION` is `us-east-1`.
+
+Replace the example addresses, bucket and storage root with your target's values. The CLI accepts HTTPS or loopback HTTP. The tests used the MinIO protocol with static keys.
 
 ```bash
 milvus migrate ./saved \
@@ -41,84 +59,81 @@ milvus migrate ./saved \
   --bucket local-target --root files --json
 ```
 
-- 省略 `./saved` 时会在当前目录创建并保留一份新的 `backup-<随机值>`，然后恢复。自动备份也支持 `--format`、`--filter`。若目标阶段失败，可检查目标状态后用现有归档重试。
-- 目标支持 HTTPS 或本机回环 HTTP。本轮验证的是 MinIO 协议和静态密钥。快照上传采用单次 PUT，单个对象上限为 5 GiB。CLI 会在目标桶的独立随机前缀暂存快照并读回校验。JSON 字段 `target_prefix` 标识这次的前缀。确认恢复作业结束、目标数据独立可用并另有备份后，再按保留策略处理这些副本。不要清理 Milvus 正在使用的存储根路径。
-- 首次提交原生快照到空库时，3.0.8 可能已能列集合，但 StreamingNode 仍未分配通道。CLI 从第一次列空库起预留 15 秒，上传时间计入其中，随后复查 API。此保护无法保证任意慢机器都已就绪。若超时，请检查目标集合、索引和作业状态，勿直接重发。CLI 不会自动重试恢复写入。
-- 目标为空时不必加后缀。要避免同名冲突，使用 `--suffix _copy`。恢复后加载集合，比对字段、主键和行数，核对更新和删除、向量、索引以及典型查询，再切换 SDK 的地址和凭据。这是一次性迁移，未实现增量追平。
+- An existing archive lets you stop the source before migration. Omitting `./saved` tells the CLI to create and keep a new `backup-<random>` directory in the current directory before restoring. This mode requires a running source and accepts `--format` and `--filter`. Use `--suffix _copy` to avoid collection name conflicts.
+- For snapshots, the CLI stages each object in a separate random prefix in the target bucket and verifies it by reading it back. Each object must fit in one PUT of at most 5 GiB. The JSON field `target_prefix` identifies the staging prefix. Wait until the restore job has finished, the target data is independently usable and another backup exists before cleaning up according to your retention policy. Preserve the active Milvus storage root.
+- On a fresh 3.0.8 target, collection listing may work before StreamingNode owns its channels. For `restore_snap` on an empty target the CLI allows 15 seconds from the first successful list, including upload time, then checks the API again. Slower hosts can take longer. The CLI never automatically resubmits a restore. On timeout, check jobs, collections and indexes before retrying from the retained archive.
+- Load the restored collections. Compare schemas, primary keys, row counts, updates, deletions, vectors, indexes, filters and representative searches before changing the application's SDK endpoint and credentials.
 
-## 提交到 Zilliz Cloud
+## Submit a Zilliz Cloud migration
 
-设置环境变量 `ZILLIZ_CLOUD_API_KEY` 后执行 `milvus migrate ./saved --cloud "$CLUSTER_ID" --json`。该命令会上传数据并调用官方迁移接口。返回 `status=submitted` 和 `job_id` 表示任务已提交。须在云端核对作业和目标集合。真实云端上传和恢复尚未验收。
+Set `ZILLIZ_CLOUD_API_KEY` and `CLUSTER_ID` through your environment. The following command uploads the data and submits a job. Only run it for a destination authorized to receive the archive.
 
-## 已验证的迁移路径
+```bash
+milvus migrate ./saved --cloud "$CLUSTER_ID" --json
+```
 
-本版已验证从 Local 迁移到同版本 Docker Compose Standalone。源端关闭后，快照和 binlog 归档都可以恢复到全新的目标实例。参照[测试说明](../experiments/c2_acceptance/README.md)复现。使用 Operator 集群或云服务时，请在目标环境单独验证恢复结果。
+A response with `status=submitted` and a `job_id` confirms submission. Check the final job status, indexes, row counts and search results in the destination. This preview has verified that the backup tool can read the local archives. No live cloud upload or recovery was tested. Test both formats with synthetic data for the target version, cluster and region before relying on them.
 
-## 选一条路径
+For direct use of `milvus-backup migrate`, see the [Cloud migration guide](https://docs.zilliz.com/docs/via-stage). Run `get` first to inspect the local archive. In the v0.6.4 v2 configuration, set `backup.storage.provider` to `local` and `rootPath` to the archive's parent directory. Use `zillizCloud.endpoint` for the API endpoint and keep the key outside the repository. The [v0.6.4 upload code](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/internal/migrate/volume.go#L161-L170) handles AWS and GCP staging volume responses.
 
-| 需求 | 做法 | 已验证的限制 |
-|---|---|---|
-| 3.0.8 同版迁移 | 默认用 `snapshot`，完整保留官方归档 | 生成快照时，备份端要有受支持的对象存储。纯磁盘目录会被 v0.6.4 拒绝 |
-| 只想从 Local 流式备份到磁盘 | 选 `binlog` | 此版服务默认禁用 L0 导入。归档若含 L0 删除段，先用 `l0compact` 生成另一份备份 |
-| 备份和数据位于同一 S3 服务 | `transfer.mode: direct` 让服务端执行复制 | 仍在同一台机器上，硬盘损坏会一起丢失。重要备份必须另外保存 |
-| 从 Local 直接备份到目标 MinIO | `transfer.mode: streaming`，或让 `auto` 自动选择 | 备份进程必须能同时访问两端。目标端恢复前可停止 Local |
-| 升级到 Zilliz Cloud | 使用官方归档和 Cloud 迁移任务 | 此轮只验证官方工具能读取归档，未上传或执行云端作业 |
+## Advanced workflows with Milvus Backup
 
-`binlog` 和 `snapshot` 选择[备份格式](https://milvus.io/docs/milvus_backup_overview.md)，`direct` 和 `streaming` 选择[对象传输方式](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/docs/user_guide/transfer.md)。两种格式都会复制数据。单独复制正在写入的 `~/.milvus/data` 目录不能产生官方归档。之前的 [snapshot.py](README.md) 使用原生集合快照接口，其自定义清单与官方备份元数据也不同。
+The [archive format](https://milvus.io/docs/milvus_backup_overview.md) and [object transfer mode](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/docs/user_guide/transfer.md) are separate settings. Both archive formats copy data. Milvus Backup v0.6.4 requires supported object storage for snapshot creation. A disk-only destination works for binlogs.
 
-## 创建一份可带走的备份
+With both stores on the same S3 service, `transfer.mode: direct` uses a server-side copy. A local disk failure can still affect both copies. For a separate target MinIO service, `streaming` requires network access from the backup process to both stores. The Local CLI uses `auto`.
 
-以下命令在 Milvus Local 仓库根目录执行。先启动已安装的 `milvus`，用当前用户运行。自定义安装目录时设置 `MILVUS_LOCAL_HOME`。建议备份期间暂停业务写入、改表及实例启停，尤其是跨集合有一致性要求时。
+### Optional Python export helper
 
-首次准备官方工具和 Python 3.11 环境。脚本只会将已校验的工具放到 `.cache/`。已按本项目说明准备好测试环境时可以跳过。
+Use the built-in CLI for routine backups on either architecture. The [Python helper](official_backup.py) uses a separate tool download pinned to Linux x86-64. To locate the CLI it checks `$MILVUS_LOCAL_HOME/current/milvus` first, then `~/.local/bin/milvus` for portable installations. Set `MILVUS_LOCAL_BIN_DIR` to the absolute directory containing your CLI if the portable executable lives elsewhere.
+
+For a compatible running instance, use the repository root, the same OS account and the correct `MILVUS_LOCAL_HOME`. Pause application writes, schema changes and lifecycle operations. Prepare the pinned tool and Python 3.11 test environment once.
 
 ```bash
 bash tests/backup/prepare.sh
 bash tests/sdk/prepare.sh python
 ```
 
-默认使用快照备份。传入尚不存在的私有目录，父目录须已存在。可通过 `--filter default.notes` 限定集合，默认按官方工具的规则备份所有集合，未开启 RBAC 备份。
+Choose a new private directory with an existing parent. Select one of the commands below. The default is a snapshot of all collections, without RBAC. Add `--filter default.notes` for a single collection named `notes`.
 
 ```bash
 .cache/testsdk/venv/bin/python migration/official_backup.py "$HOME/local-snapshot"
 ```
 
-如需 binlog 格式，运行以下命令。
-
 ```bash
 .cache/testsdk/venv/bin/python migration/official_backup.py "$HOME/local-binlog" --format binlog
 ```
 
-[辅助脚本](official_backup.py) 读取运行实例的实际端口和凭据，生成临时 v2 配置，调用官方命令。它将 Local 数据端按 MinIO 协议配置，桶为 `milvus-local`，根路径为 `files`。该端口由 Local 分配。不要在配置里硬编码 9000，也不要把 Local 数据端配置为 `provider: local`。
+The helper reads the running instance's ports and credentials, generates a temporary v2 configuration and invokes the official tool. The embedded source uses MinIO with bucket `milvus-local`, root `files` and an instance-specific port. Avoid hardcoding port 9000 or setting the source storage provider to `local`.
 
-- **快照**先在内嵌 S3 的 `backup/<name>/` 建立归档，再完整下载到磁盘。脚本二次读取对象核对 SHA-256，使用 `milvus-backup get` 检查磁盘归档。内嵌 S3 上的暂存副本会保留，占用额外空间。确认外部副本有效后才考虑按备份名清理。
-- **Binlog**通过备份进程直接写入磁盘。脚本保留原始归档并额外生成 `_folded` 副本，需预留近两份归档的空间。原始备份含 L0 删除时，直接恢复实测报错 2100。请用处理后的副本恢复，避免跳过删除数据。
-- **输出**为一行 JSON。退出码为 0 时，`name` 指向推荐恢复的官方归档子目录，`original` 是原始备份名。输出根目录的 `receipt.json` 保存对象校验值。请把备份复制到独立介质并限制访问。校验值可以检出意外损坏，不能证明来源可信。失败时可能留有部分文件，重试请使用新目录。
+For snapshots the helper reads each staged object twice to verify its SHA-256. For binlogs it preserves the original archive and generates a folded copy. A direct import of an original archive containing L0 deletions returned code 2100 in testing. The helper checks the preferred archive on disk with `milvus-backup get` and prints one JSON record on success. The `name` field selects that archive, `original` identifies the first copy and `receipt.json` records the file digests.
 
-## 迁往 Standalone 或分布式 Milvus
+### Restore manually with a v2 configuration
 
-1. 准备空白目标和 [v2 配置](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/configs/backup.yaml)。恢复时 `milvus.grpc` 和 `milvus.storage` 指向**目标**服务和它的实际存储。设置 `restore.concurrency.collections: 1` 可按集合串行恢复。目标启动后，先确认能创建集合并写入。曾有一次只检查列表就启动并行快照恢复，创建集合超时，返回 10001。更换空白目标并先跑 binlog、串行恢复后通过，尚未单独定位超时根因。
-2. 对于快照，把磁盘上 `<name>/` 下的**完整**内容，包括 `meta/` 和 `bundle/`，按原相对路径复制到目标自己的桶 `backup/<name>/`。核对校验值。目标侧 `backup.storage` 与 `milvus.storage` 使用同一服务、同一桶，根路径设为 `backup`。本次已实际从源桶 `milvus-local` 经磁盘搬到目标桶 `a-bucket`。
-3. 对于 binlog，`backup.storage.provider` 可用 `local`，`backup.storage.rootPath` 设为存放 `<name>/` 的绝对父目录。若用官方 CLI 直接生成了原始归档，且含 L0 删除段，先用同一份备份配置执行 `milvus-backup l0compact -n 原名 -o 新名`。脚本已完成该步骤。
-4. 从下列命令中按格式和目标选择一条。先确认目标集合名没有冲突。下面的 `NAME` 使用输出的 `name`，`CFG` 为准备好的目标配置文件。
+1. Start with an empty target and a [v2 configuration](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/configs/backup.yaml) pointing `milvus.grpc` and `milvus.storage` at the target and its actual storage. Check collection creation and writes first. Set `restore.concurrency.collections: 1` for serial restore. In one test, parallel snapshot restore after a list-only check timed out during collection creation with code 10001. A fresh target with binlog restore first and serial restore succeeded. The cause of the timeout remains unconfirmed.
+2. For a snapshot, copy the entire `<name>/` tree, including `meta/` and `bundle/`, to `backup/<name>/` in the destination bucket. Preserve relative paths and compare checksums. Configure `backup.storage` with the same service and bucket as `milvus.storage` and set the backup root to `backup`. Testing moved data from `milvus-local` through disk to a different bucket, `a-bucket`.
+3. For binlogs, set `backup.storage.provider` to `local` and `backup.storage.rootPath` to the absolute parent directory of `<name>/`. For a raw archive containing L0 deletes, run `milvus-backup l0compact -n "$ORIGINAL" -o "$FOLDED"` with the same backup configuration. Both the Local CLI and Python helper already do this.
+4. Confirm that the target collection names are available. Set `NAME` to the preferred archive name and `CFG` to the target configuration file. Choose **one** restore strategy.
 
 ```bash
 TOOL=.cache/backup-tool/milvus-backup
+```
 
-# 快照，目标从自己的桶直接恢复
+To restore a snapshot from the target's own bucket and reuse its indexes, run the following command.
+
+```bash
 "$TOOL" --config "$CFG" restore -n "$NAME" --strategy restore_snap
+```
 
-# 快照，目标从自己的桶按行导入并重建索引，适用于本次的 3.0.8
+To import snapshot rows and rebuild indexes on Milvus 3.0.8, use the following command.
+
+```bash
 "$TOOL" --config "$CFG" restore -n "$NAME" --strategy import_snap --snapshot_source own_bucket --rebuild_index
+```
 
-# Binlog，NAME 使用已处理 L0 的备份名
+For a folded binlog archive, use the following command.
+
+```bash
 "$TOOL" --config "$CFG" restore -n "$NAME" --strategy merged_seg --rebuild_index
 ```
 
-恢复后加载目标集合，核对字段、主键、向量、索引、删除效果、过滤条件和常用检索，再切换应用地址。若上次提交超时，请先检查目标任务和集合状态，避免重复提交。有关快照恢复与重建索引的差异，见[官方恢复策略](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/docs/user_guide/mul_seg_restore.md)。
-
-## Zilliz Cloud 验收边界
-
-[Cloud 迁移指南](https://docs.zilliz.com/docs/via-stage)提供 `milvus-backup migrate` 流程。官方归档可先用 `get` 离线检查。使用 v0.6.4 的 v2 配置时，`backup.storage.provider` 设为 `local`，`rootPath` 指向磁盘上的归档父目录。Cloud 接口由 `zillizCloud.endpoint` 指定，密钥可由 `ZILLIZ_CLOUD_API_KEY` 传入。请勿把密钥写进仓库。该版[上传实现](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/internal/migrate/volume.go#L161-L170)处理 AWS 和 GCP 两类暂存卷返回值。
-
-本次没有向真实 SaaS 上传数据。官方兼容表列出了 3.0 到 3.0 的恢复，Cloud 文档没有逐项确认这个版本的两种归档在每种云目标上的支持。上线前需确定目标集群、版本和区域，使用合成数据分别跑迁移作业，检查最终状态、索引、行数和检索结果。拿到任务 ID 只能证明已提交。
+Follow the same data validation and timeout checks as for the built-in CLI. See the [restore strategies](https://github.com/zilliztech/milvus-backup/blob/v0.6.4/docs/user_guide/mul_seg_restore.md) for the differences between snapshot recovery and index rebuilding.

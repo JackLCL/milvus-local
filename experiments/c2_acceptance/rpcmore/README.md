@@ -1,6 +1,8 @@
-# 3.0.8 未获正向证据的 RPC 复核
+# Additional RPC and replication checks for Milvus 3.0.8
 
-从仓库根目录执行。两个命令分别创建全新的 C2 和 Docker Compose 实例，不连接已有实例。
+The [main comparison](../README.md) tracks whether an RPC was called and whether the test observed a successful operation. This suite examines cases where a response alone leaves the outcome unclear.
+
+After [preparing the test host](../README.md#prepare-the-test-host), run both checks from the repository root. Each creates fresh Milvus Local and Docker Compose instances. Neither connects to an existing database.
 
 ```bash
 checks=experiments/c2_acceptance/rpcmore
@@ -9,21 +11,25 @@ bash "$checks/run.sh" "$out/rpcmore"
 bash "$checks/stream.sh" "$out/stream"
 ```
 
-脚本使用 `env.sh` 锁定 C2 构建和本地 Compose 镜像。C2 运行于独立命名空间，使用临时 HOME。Compose 使用随机项目名、环回端口和默认 RocksMQ，结束后删除项目和卷。第一个命令另需本地已缓存的 `python:3.8.20-slim-bookworm` 测试镜像，仅用来提供确定性 TEI 接口，模拟服务复用该次 Compose 测试容器的网络空间且只监听回环地址。
+[env.sh](../env.sh) verifies the Local build and Compose image. Local runs in isolated namespaces with a temporary home. Compose uses a random project name, loopback ports and the default RocksMQ. Cleanup removes the project and volumes. The first command also requires a cached `python:3.8.20-slim-bookworm` image. It supplies a deterministic Text Embeddings Inference (TEI) endpoint that shares the test container's network namespace and listens only on loopback.
 
-## 单节点套件
+## Single-node checks
 
-`rpcmore/summary.json` 按 19 个 RPC 保存两端响应摘要、断言结果以及固定内核提交的文件路径、行号和文件摘要。源码核对会逐文件比较本地引擎源码与 `core.lock` 对应的上游文件摘要。每端 `met` 检验该场景预期，`positive` 仅表示已有正向功能证据。缺失、两端不同或未满足预期会导致非零退出。
+`$out/rpcmore/summary.json` records responses, assertions and source evidence for 19 RPCs. The source check compares the extracted engine files with upstream digests for [core.lock](../../../core.lock), then records paths, line numbers and digests. A side's `met` field indicates that the scenario matched its expectation. The `positive` field requires evidence of a successful operation. Missing results, differences or unmet expectations cause a nonzero exit.
 
-| 分类 | 请求与核对内容 |
+| Outcome under test | What to look for |
 | --- | --- |
-| 正向功能 | 修改 TextEmbedding 的批大小 8 → 4，读回配置并校验修改前后两条向量。迁移唯一查询节点到新资源组，确认两组可用节点数互换。将已加载副本迁入该组，再检查节点归属和原行。 |
-| 上游固定拒绝 | 2 个旧式增删函数接口、8 个行级策略或主体标签接口、2 个旧索引段接口、CalcDistance 和旧式 ReplicateMessage。每个请求检查返回码及预期原因。固定拒绝仅适用于此次锁定的上游构建。 |
-| 单机条件不足 | LoadBalance 对空任务返回成功。对真实封存段，源码会从同一副本的候选节点中移除源节点，唯一节点环境无可选目标，因此校验拒绝原因及原数据保留。 |
-| 单主保护 | CreateReplicateStream 测试单主拒绝回灌，核对确认数、行数和原生日志中的重复记录数。正向流式验证在下述双实例套件中单独计数。 |
+| Successful operations | Change the TextEmbedding batch size from 8 to 4 and read back the configuration and both vectors. Move the only QueryNode to a new resource group and verify the node counts in both groups. Transfer a loaded replica, verify placement and read the original row. |
+| Fixed upstream rejections | Check the code and reason for two legacy function operations, eight row-policy or principal-tag methods, two legacy indexed-segment methods, `CalcDistance` and `ReplicateMessage`. These expectations apply only to this pinned build. |
+| Insufficient nodes | An empty `LoadBalance` request succeeds. For a real sealed segment, Milvus removes the source node from the candidates in its replica. With no other QueryNode, the test checks the rejection reason and verifies the original data. |
+| Single-primary protection | With no peer, `CreateReplicateStream` must ignore a replayed local WAL message. Verify acknowledgement count, row count and duplicate records in native logs. The two-instance test separately checks successful replication. |
 
-## 双实例复制流
+## Two-instance replication
 
-分别测试 C2 → C2、Compose → Compose，每对包含独立的源和目标。用 `UpdateReplicateConfiguration` 并行配置 16 个物理通道和一条源到目标的复制关系。测试客户端使用源端实际写入时间戳截取 `DumpMessages` 的结果，按原始顺序把建表、建索引、加载配置和插入相关的 5 条消息交给目标 `CreateReplicateStream`。这些消息来自单分片测试集合，负载与属性原样转发，双方已设置的拓扑事件不重复发送。
+The suite tests Local to Local and Compose to Compose, each with independent source and destination instances. It applies `UpdateReplicateConfiguration` to both sides in parallel, configuring 16 physical channels per side and a single source-to-destination link.
 
-逐条核对目标返回的确认时间戳，检查 `GetReplicateInfo` 返回的检查点已推进至本批次末尾，最后对比两端的主键和完整向量。两个 `*-ticks.json` 保存本次实际确认序列。脚本仅验证有限日志片段的接收与回读。持续自动同步需要单独运行 CDC 角色，参见上游 `cmd/milvus/util.go` 的 `GetMilvusRoles`。未覆盖跨引擎复制、连续故障恢复或主从切换。
+The client bounds `DumpMessages` by the actual source write timestamp. For the single-shard collection it forwards five messages covering collection creation, indexing, load configuration and insert to `CreateReplicateStream`. It preserves payloads, properties and order within each channel. Both peers already have the topology, so those events are skipped.
+
+Check the acknowledgement timestamps in `$out/stream/local-ticks.json` and `$out/stream/compose-ticks.json`. The test compares each confirmation with its source timestamp, checks that `GetReplicateInfo` advanced the checkpoint to at least the end of the batch and compares primary keys and full vectors on both sides.
+
+The result covers a finite portion of the log. Continuous synchronization requires a separate CDC role, described by `GetMilvusRoles` in upstream `cmd/milvus/util.go`. Cross-engine replication, continuous recovery and failover are outside this test.

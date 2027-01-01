@@ -1,76 +1,117 @@
 # Milvus Local
 
+**Run Milvus on Linux with one command. No Docker, no Python, no compiler.**
+
 ## Install and start
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-linux.sh | bash
 ```
 
-The installer detects your Linux CPU architecture and downloads only the matching package, **x86-64** (89.79 MB) or **ARM64** (88.91 MB). It verifies the download, installs `~/.local/bin/milvus` and starts the service. When `Ready` is `true`, connect to `http://127.0.0.1:19530`.
+**Under 90 MB to download.** The installer selects Linux x86-64 (89.79 MB) or ARM64 (88.91 MB), verifies the package and starts Milvus. One process handles the database, metadata and object storage. There are no other services to set up.
 
-Milvus Local runs a persistent vector database in one process. Apps and agents can share it without Docker or separate etcd and object storage services.
+Look for these two lines in the output.
 
-The [v3.0.8-local.2 developer preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) requires Linux with 4 KiB pages, Bash, curl and a home directory that allows executables. If you already have another version installed, back up your data and try the preview under a fresh account.
+```text
+Endpoint  http://127.0.0.1:19530
+Ready     true
+```
 
-[Platform requirements](release/README.md) · [Verify signatures](release/signing/README.md) · [Build from source](BUILD.md) · [Watch the demo](docs/milvus-local-quickstart.mp4)
+## Check with curl
 
-<p align="center">
-  <img src="docs/milvus-local-demo.gif" width="800" alt="Install and start Milvus Local with curl, check readiness, insert and search three memories with PyMilvus, then run milvus stop.">
-</p>
-
-## Run a search
-
-Use your Milvus SDK for vector search, BM25 full-text search, hybrid search and metadata filters. The [example](examples/search.py) includes three vectors and needs no model or API key. Run it in a Python virtual environment.
+List collections directly over HTTP. Use the printed endpoint if it differs from the default.
 
 ```bash
+curl -fsS http://127.0.0.1:19530/v2/vectordb/collections/list -d '{}'
+```
+
+A fresh database returns `{"code":0,"data":[]}`. You can now use the REST API or connect a standard Milvus SDK.
+
+[![One command installs Milvus Local, curl checks the database, and two commands stop and restart it.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
+
+[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download the Linux preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
+
+## Stop and start
+
+```bash
+~/.local/bin/milvus status   # Check the running instance
+~/.local/bin/milvus stop     # Stop and keep the data
+~/.local/bin/milvus          # Start again
+```
+
+Data stays in `~/.milvus/data` by default. Running `milvus` again reuses the existing process. For scripts, `~/.local/bin/milvus status --json` returns `ready`, `uri` and `pid`. If the port is busy, run `MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus --json` and use the returned `uri`.
+
+## Try a vector search
+
+Try a search with two vectors. No embedding model or API key is required. The same endpoint works for image search, agent memory and RAG.
+
+<details>
+<summary><strong>Use curl</strong> · Create a collection, insert two vectors and find the closest match</summary>
+
+Run this block in Bash against your local test instance. Replace the address if you selected a different port.
+
+```bash
+api=http://127.0.0.1:19530/v2/vectordb
+name="demo_$$_$RANDOM"
+json='Content-Type: application/json'
+
+curl -fsS "$api/collections/create" -H "$json" -w '\n' -d @- <<JSON
+{"collectionName":"$name","dimension":2,"metricType":"COSINE","autoID":false}
+JSON
+
+curl -fsS "$api/entities/insert" -H "$json" -w '\n' -d @- <<JSON
+{"collectionName":"$name","data":[{"id":1,"vector":[1,0]},{"id":2,"vector":[0,1]}]}
+JSON
+
+curl -fsS "$api/entities/search" -H "$json" -w '\n' -d @- <<JSON
+{"collectionName":"$name","data":[[1,0]],"limit":1,"consistencyLevel":"Strong"}
+JSON
+```
+
+Check for `"code":0` in each response. The insert returns `"insertCount":2`. The search returns **ID 1** because its vector matches the query exactly.
+
+To remove just this demo collection, run this in the same shell.
+
+```bash
+curl -fsS "$api/collections/drop" -H "$json" -d "{\"collectionName\":\"$name\"}"
+```
+
+</details>
+
+<details>
+<summary><strong>Use PyMilvus</strong> · Optional Python client</summary>
+
+The [Python example](examples/search.py) runs the same search in a temporary collection and removes it when done. Only this client needs Python.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install pymilvus==3.0.7
 curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/examples/search.py | python
 ```
 
 ```text
-Inserted: 3
-Top match: Write reports in English
+Inserted: 2
+Closest ID: 1
 ```
 
-The filter `user == "sam"` retrieves Sam’s preference for reports in English. The example removes only its temporary collection when it finishes.
+For a custom endpoint, replace the final `python` with `python - --uri http://127.0.0.1:29530` using your actual port.
 
-## Manage the service
-
-```bash
-milvus status   # Check readiness
-milvus stop     # Stop and keep your data
-milvus          # Start again
-```
-
-Agents can read `ready` and `uri` from `milvus status --json`. Data stays in `~/.milvus/data`. If your shell cannot find `milvus`, use `~/.local/bin/milvus` instead, for example `~/.local/bin/milvus stop`.
+</details>
 
 ## Runtime footprint
 
-The default source build produces a **162.55 MB** self-extracting package. We verified startup with 1 CPU, 512 MiB RAM and a 2 GiB workspace. [See startup time, memory and read/write measurements](docs/measurements.md).
+| Linux architecture | Download | Installed executable |
+|---|---:|---:|
+| x86-64 | 89.79 MB | 621.45 MB |
+| ARM64 | 88.91 MB | 546.45 MB |
 
-To build on Linux x86-64, prepare the [build environment](BUILD.md#prerequisites) and run `make install` or use the [source installer](install.sh).
+On Linux x86-64, an empty database used **131.4 MiB of resident memory** on average in our [two test runs](docs/measurements.md).
 
-## Choose a deployment
+This [developer preview](release/README.md) runs Milvus 3.0.8. Use Bash, curl, a Linux kernel with 4 KiB pages and a home directory that allows executables. Allow space for data, indexes and logs. [Language resources](release/README.md#optional-features) and [backup tools](migration/MILVUS_BACKUP.md) download only when used.
 
-| Your workload | Where to start |
-|---|---|
-| A local file for a Python script or notebook | [Milvus Lite](https://milvus.io/docs/milvus_lite.md) |
-| Multiple apps, agents or integration tests sharing a local SDK endpoint | **Milvus Local** |
-| A containerized service with separately managed dependencies and volumes | [Milvus Standalone](https://milvus.io/docs/install_standalone-docker-compose.md) |
-| Multi-node scaling or a managed service | [Milvus Distributed](https://milvus.io/docs/overview.md) or [Zilliz Cloud](https://zilliz.com/cloud) |
+[Install offline](release/README.md) · [Back up and migrate](migration/MILVUS_BACKUP.md)
 
-## Back up, restore and migrate
+## For developers
 
-Once you have a collection to keep, pause writes and choose a new backup directory. Restore with a suffix to inspect a copy locally.
-
-```bash
-milvus backup ./saved
-milvus restore ./saved --suffix _copy
-milvus migrate --help
-```
-
-We tested the compact build of this version with Python, Node.js, Java and Go for reads, writes and searches. With the source offline, we restored snapshot and binlog backups into separate fresh Compose instances and verified primary keys, vectors, scalar fields, updates and deletes. Follow the [migration guide](migration/MILVUS_BACKUP.md) to configure the target service and object storage. Verify your data before switching the SDK endpoint.
-
-[Milvus Backup](https://github.com/zilliztech/milvus-backup) and [Lingua resources](native/lingua/README.md) download on first use. See the [installer guide](installer/README.md) and [native engine overview](engine/README.md).
-
-Report problems in [GitHub Issues](https://github.com/JackLCL/milvus-local/issues) or read the [contribution guide](CONTRIBUTING.md).
+[Build from source](BUILD.md) · [Engine design](engine/README.md) · [Contribute](CONTRIBUTING.md) · [Report a problem](https://github.com/JackLCL/milvus-local/issues)

@@ -11,6 +11,10 @@ Use [Issues](https://github.com/JackLCL/milvus-local/issues) for reproducible pr
 
 Keep changes to upstream Milvus in the local build process. Use the [Standalone comparison](experiments/c2_acceptance/README.md) for SDK, storage and migration changes. Keep build outputs, data directories and raw reports out of commits.
 
-## Updating the source preview
+## Updating the quickstart
+
+The [Linux launcher](install-linux.sh) selects a versioned installer for each supported CPU. Check the pinned digests against the approved release files. Run `python3 -IBS installer/test_linux.py` and test the [curl example](README.md#check-with-curl) from a clean home. Keep all user-facing examples, output and demos in English. Preserve language-specific test data for Unicode interoperability and tokenizer checks.
+
+## Updating the source installer
 
 The revision in [install.sh](install.sh) selects a tested source commit. Keep that commit reachable from `main`. Verify the command from a clean directory without GitHub credentials when updating the pin. The Local version follows `v<core>-local.<revision>`. Check the [distribution notes](BUILD.md#distribution) before preparing any binary release.

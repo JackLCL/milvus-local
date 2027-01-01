@@ -1,17 +1,32 @@
-# Lingua 按需加载
+# On-demand language identification
 
-Milvus Local 首次使用 Lingua 时按需加载语言资源。默认的 Whatlang 分词流程无需下载这份模型。当前实现适用于 Linux x86-64、4 KiB 页及锁定的 Milvus 3.0.8 CPU 库。完整构建步骤见[构建指南](../../BUILD.md)。
+Milvus Local fetches the Lingua model when an analyzer first requests it. Ordinary vector search and the default Whatlang identifier run without this model. The details below apply to the Linux x86-64 package with 4 KiB pages and the pinned Milvus 3.0.8 CPU libraries. For ARM64, see the [release instructions for language resources and dictionaries](../../release/README.md#optional-features).
 
-## 资源与加载方式
+## Use a local model or mirror
 
-本地运行包将语言模型所在的完整只读页单独存放。使用模型时按原始虚拟地址映射这些页，保留混排的其他常量和非完整页。
+For an offline x86-64 instance, place the verified `lingua-3.0.8-amd64.bin` beside the installed `milvus` executable or set an explicit URL before starting the server. For example, if the model is in `/mnt/mirror`, start a stopped instance with the following command.
 
-- [split.py](split.py) 锁定输入库和模型的 SHA-256，检查 ELF 段布局。只读段拆为两段，中间为零填充保留区。借用原 PT_NOTE 表项，保留原注记节。保持虚拟地址、切片引用、指令和异常表。构建时将原字节拼回，核对完整只读段。版本、架构或布局变化需要重新审计。
-- [stage.sh](stage.sh) 将挂钩代码放入隔离的引擎源码副本。[hook.cc.in](hook.cc.in) 通过原版 C ABI 接入创建、验证、注册分词器、创建全文写入器和计算短语匹配距离五处调用。[model.go](model.go) 识别字符串、对象和子分析器中的 Lingua。默认 Whatlang 不需要模型。
-- 仅在第一次使用时获取。模型源在启动时读取，优先用环境变量 `MILVUS_LOCAL_LINGUA_URL`，其次为当前直接运行程序旁的模型或安装器记录的镜像。停止后用新镜像重新运行同版本安装脚本可更新记录。已校验的缓存可独立于来源记录使用。支持 HTTPS、本机回环 HTTP 或指向绝对路径的 file URL。未配置来源且无相邻资源时，首次使用会从 static.crates.io 下载锁定的语言资源，校验每个归档和还原后的完整模型。资源清单随本仓库一起维护。显式指定的来源失败时直接返回错误。缓存为 `$MILVUS_LOCAL_HOME/models/lingua-3.0.8-amd64.bin`，默认实例目录是 `~/.milvus`。
-- 进程内串行初始化。复用前重新校验，下载使用有上限的读取，检查精确长度和 SHA-256。通过私有临时文件、文件同步、原子改名、目录同步发布。重新只读打开并校验。核对原生保留区和权限后，只读私有映射同一文件描述符。退出后保留缓存。不要原地截断运行中已映射的文件。
-- 缓存缺失或损坏时会尝试重新获取。失败即返回错误，不更换识别器。离线迁移使用了 Lingua 的集合时需要为目标环境准备相应资源。数据库备份不包含此缓存。启动后才修改环境变量时，需要带着新变量重启服务。
+```bash
+MILVUS_LOCAL_LINGUA_URL=file:///mnt/mirror/lingua-3.0.8-amd64.bin ~/.local/bin/milvus
+```
 
-## 验证
+A running server reads its configuration at startup. Restart it to apply changes. The x86-64 installer uses `--source` to find the package. To switch model mirrors, set `MILVUS_LOCAL_LINGUA_URL`.
 
-构建后用 `make setup` 准备测试模型和 SDK，再执行 `make accept`。检查 `lingua_cold_start_and_cache` 的结果。测试模型在构建时从锁定版本的上游镜像中单独提取，不计入运行包大小。
+Local checks its cache first. The default path is `~/.milvus/models/lingua-3.0.8-amd64.bin`. Setting `MILVUS_LOCAL_HOME` changes the instance directory that contains `models/`. A verified cache works even if the original source is unavailable. When the file is absent or corrupt, the portable x86-64 runtime selects a source in this order.
+
+1. An explicit `MILVUS_LOCAL_LINGUA_URL`. Supported locations are HTTPS, loopback HTTP and absolute `file:///` URLs.
+2. The model beside the executable.
+3. Pinned language resources from `static.crates.io`. The runtime verifies each archive and the reconstructed model against the [resource manifest](assets.go).
+
+A failed explicit source returns an error. Local keeps the requested identifier and does not silently switch to another one. Database backups exclude the model cache. Provision the resource on the destination before migrating an offline collection that uses Lingua.
+
+## How the model loads
+
+- [split.py](split.py) checks the input library's SHA-256 and ELF layout, then separates whole read-only model pages. Mixed and partial pages stay with the library. The script splits the read-only segment around a zero-filled reservation, reuses a `PT_NOTE` program header and preserves the original note sections. Virtual addresses, slice references, instructions and unwind tables stay intact. The build verifies the model digest and reconstructs the full original read-only segment for comparison. A new version, architecture or layout requires a fresh review.
+- [stage.sh](stage.sh) adds the hooks to the isolated engine source tree. [hook.cc.in](hook.cc.in) uses the existing C ABI to intercept tokenizer creation, validation and registration, full-text writer creation and phrase-match distance calculation. [model.go](model.go) recognizes string and object forms of Lingua, including nested analyzers.
+- The runtime serializes initialization in each process, limits download size and checks exact lengths and SHA-256 values. It writes a private temporary file, syncs it, renames it atomically and syncs the directory. It then reopens the file read-only, verifies it again, checks the native reservation and its permissions, and maps the same descriptor privately at the original addresses.
+- Cached files persist after shutdown. Never truncate a file that a running process may still have mapped.
+
+## Verify the build
+
+Follow the [build guide](../../BUILD.md), run `make setup` to prepare the test model and SDKs, then run `make accept`. Inspect the `lingua_cold_start_and_cache` result. The build extracts the test model separately from the pinned upstream image and excludes it from the runtime package size.
