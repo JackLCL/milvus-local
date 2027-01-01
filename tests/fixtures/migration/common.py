@@ -4,10 +4,10 @@ import json,sys,socket,time,os,hashlib,subprocess,tempfile,contextlib
 from urllib.parse import urlsplit
 here=Path(__file__).resolve().parent
 root=here.parents[2]
-sys.path[0:0]=[str(root/'tests/backup'),str(root/'tests/sdk'),str(root/'migration')]
+sys.path.insert(0,str(root/'tests/sdk'))
 from pymilvus import MilvusClient,__version__
 import numpy as np
-import official_backup as ob, cli_dataset as ds, portable, suite, targets
+import cli_dataset as ds, portable, suite, targets
 from minio import Minio
 if not __debug__: raise RuntimeError('assertions required')
 
@@ -18,8 +18,8 @@ def stage(name):Path('stage').write_text(name)
 def digest(file):
  with Path(file).open('rb')as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def checktool():
- assert digest(ob.TOOL)==ob.TOOL_SHA and ob.TOOL==portable.TOOL
- return ob.TOOL_SHA
+ assert digest(portable.TOOL)==portable.TOOL_SHA
+ return portable.TOOL_SHA
 ds.ROWS=4608;ds.DIM=32
 ds.PARTS=(('_default',0,1536),('older',1536,3072),('recent',3072,ds.ROWS))
 ds.UPDATES=frozenset(range(3,ds.ROWS,128));ds.DELETES=frozenset(range(5,ds.ROWS,256))

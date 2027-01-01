@@ -61,7 +61,7 @@ func managedKey(key string) bool {
 }
 
 // Incompatible transports break the CLI health check. A different storage
-// namespace can make an existing instance look empty or break backup.
+// namespace can make an existing instance look empty.
 var localRequirements = map[string]string{
 	"common.security.tlsMode": "0", "common.security.internaltlsEnabled": "false",
 	"proxy.http.enabled": "true", "minio.useSSL": "false", "etcd.ssl.enabled": "false",

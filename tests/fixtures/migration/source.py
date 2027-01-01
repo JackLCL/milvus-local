@@ -30,7 +30,7 @@ def backup(fmt,settings,proc):
  name=prefix
  if fmt=='snapshot':
   store=Minio(f"127.0.0.1:{settings['s3_port']}",access_key=settings['access_key'],secret_key=settings['secret_key'],secure=False,region='us-east-1')
-  ob.export_objects(store,prefix,folder)
+  portable.export_objects(store,targets.BUCKET,prefix,folder)
  else:
   name=prefix+'_folded'
   portable.command(work,cfg,'l0compact','-n',prefix,'-o',name)

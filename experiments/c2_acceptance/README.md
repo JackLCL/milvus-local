@@ -1,16 +1,16 @@
 # Compare Milvus Local with Standalone 3.0.8
 
-This Linux x86-64 acceptance suite compares a local build of Milvus Local v3.0.8-local.2 with Milvus Standalone 3.0.8 running under Docker Compose. Each test creates disposable instances. Local uses Woodpecker for its write-ahead log and the Compose fixture uses the default RocksMQ. Compare behavior, recovery and [backup migration](../../migration/MILVUS_BACKUP.md) through the public interfaces. The two services have different on-disk layouts.
+This Linux x86-64 acceptance suite compares a local build of Milvus Local v3.0.8-local.3 with Milvus Standalone 3.0.8 running under Docker Compose. Each test creates disposable instances. Local uses Woodpecker for its write-ahead log and the Compose fixture uses the default RocksMQ. Compare behavior, recovery and [migration with the official Milvus Backup CLI](../../docs/milvus-backup.md) through the public interfaces. The two services have different on-disk layouts.
 
-The SDK and CLI `version` fields report Milvus core version `3.0.8`. The CLI's `local_version` reports `3.0.8-local.2`. The directory name and `C2_*` variables retain an earlier internal name for the Local build under test.
+The SDK and CLI `version` fields report Milvus core version `3.0.8`. The CLI's `local_version` reports `3.0.8-local.3`. The directory name and `C2_*` variables retain an earlier internal name for the Local build under test.
 
 ## Prepare the test host
 
 These dependencies are for contributors running the comparison. To run the prebuilt database, see the [quickstart](../../README.md#install-and-start).
 
-1. Follow the [build instructions](../../BUILD.md). Keep `out/milvus`, `out/milvus.run`, `out/milvus-local-v3.0.8-local.2-linux-amd64.run`, `out/manifest.json`, `out/release.json` and `.cache/engine-v2/core` together. The core tree can come from the pinned archive without Git history. Keep the build unchanged for the entire test.
+1. Follow the [build instructions](../../BUILD.md). Keep `out/milvus`, `out/milvus.run`, `out/milvus-local-v3.0.8-local.3-linux-amd64.run`, `out/manifest.json`, `out/release.json` and `.cache/engine-v2/core` together. The core tree can come from the pinned archive without Git history. Keep the build unchanged for the entire test.
 2. Use a Linux host with user, network and PID namespaces, `ip`, `slirp4netns`, a local Docker daemon with Compose v2, uv, Python 3.11, Go, Java, Maven, Node.js and npm. The suite expects the local Docker socket at `/var/run/docker.sock`.
-3. Run the following commands from the repository root. Setup prepares `.cache/testsdk`, Milvus Backup 0.6.4, pinned images and the test model at `out/compact-v2/lingua-3.0.8-amd64.bin`. Two cold-start cases require HTTPS access to `static.crates.io`. The runner downloads the Milvus 3.0.8 Go protocol module if it is missing.
+3. Run the following commands from the repository root. Setup prepares `.cache/testsdk`, a test-only copy of the official Milvus Backup 0.6.4 binary, pinned images and the test model at `out/compact-v2/lingua-3.0.8-amd64.bin`. Two cold-start cases require HTTPS access to `static.crates.io`. The runner downloads the Milvus 3.0.8 Go protocol module if it is missing.
 
 ```bash
 bash tests/setup.sh

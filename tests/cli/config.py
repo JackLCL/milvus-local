@@ -47,6 +47,10 @@ def test_config(binary, home):
         assert cli("status")["status"] == "stopped"
         server = cli()
         cli("down", error="usage")
+        for command in ("backup", "restore", "migrate"):
+            cli(command, error="usage")
+            cli(command, "--help", error="usage")
+        assert not (root / "tools").exists()
         assert cli("status")["pid"] == server["pid"]
         assert cli("start")["pid"] == server["pid"]
         uri = server["uri"]

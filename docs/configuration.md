@@ -25,7 +25,7 @@ milvus config set proxy.port 29530
 milvus
 ```
 
-Choose a free port. Keep the printed data directory and use the same `MILVUS_LOCAL_HOME` for every command, including `stop`. In a new shell, set the variable to that existing instance directory instead of creating another one. The preview enforces build ownership of the instance. To move data between builds, [back up and restore](../migration/MILVUS_BACKUP.md) and verify the copy before retiring the original. Keep the previous binary and instance intact.
+Choose a free port. Keep the printed data directory and use the same `MILVUS_LOCAL_HOME` for every command, including `stop`. In a new shell, set the variable to that existing instance directory instead of creating another one. The preview enforces build ownership of the instance. To move data between builds, use [Milvus Backup](milvus-backup.md#move-to-another-instance) and verify the copy before retiring the original. Keep the previous binary and instance intact.
 
 ## Use native YAML
 

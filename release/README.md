@@ -20,7 +20,7 @@ export MILVUS_LOCAL_LINGUA_URL=https://github.com/JackLCL/milvus-local/releases/
 milvus
 ```
 
-For offline ARM64 use, place the three verified resource files together and set the variable to the absolute file URL of lingua-3.0.8-arm64.bin. Keep their original names. Lingua adds 93.13 MB of downloads. Japanese and Korean dictionary downloads add 12.09 MB and 23.24 MB respectively. The x86-64 build uses its [own resources](../native/lingua/README.md). Backup tools are also downloaded separately. Back up before changing versions. This preview does not qualify cross-version upgrades, recovery after physical power loss or cloud migrations.
+For offline ARM64 use, place the three verified resource files together and set the variable to the absolute file URL of lingua-3.0.8-arm64.bin. Keep their original names. Lingua adds 93.13 MB of downloads. Japanese and Korean dictionary downloads add 12.09 MB and 23.24 MB respectively. The x86-64 build uses its [own resources](../native/lingua/README.md). The .2 preview downloads its optional backup tool on first use. For new installations and version changes, use [Milvus Backup separately](../docs/milvus-backup.md). Back up before changing versions. This preview does not qualify cross-version upgrades, recovery after physical power loss or cloud migrations.
 
 ## Developer materials
 
