@@ -14,7 +14,7 @@ func helpText(args []string) string {
 		return usage + "\n\nRun milvus to start or reuse a local server. Default endpoint is http://127.0.0.1:19530.\n" +
 			"Use milvus --json for the CLI path, endpoint, PID and readiness.\nSet MILVUS_LOCAL_PORT=auto to select a free port if the SDK port is busy.\n" +
 			"Use milvus status --json to check it and milvus stop to shut down safely.\n" +
-			"Use milvus backup --help for backup, restore and migration options."
+			"Use milvus config --help for YAML settings and milvus backup --help for data transfers."
 	}
 	if len(args) == 2 {
 		var name string
@@ -25,6 +25,12 @@ func helpText(args []string) string {
 			name = args[0]
 		}
 		switch name {
+		case "config":
+			return configHelp
+		case "logs":
+			return "milvus logs [--json] shows the last 80 lines (up to 64 KiB). Use milvus logs -f or --follow to stream until Ctrl-C."
+		case "start", "restart", "up":
+			return "milvus [start|restart|up] [--config FILE] [--json]\nUse --config for this launch only. Run milvus config --help for persistent settings."
 		case "backup", "restore", "migrate":
 			return transferHelp
 		}

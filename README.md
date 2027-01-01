@@ -89,6 +89,53 @@ For a custom endpoint, replace the final `python` with `python - --uri http://12
 
 </details>
 
+## CLI reference
+
+The [Linux installer](#install-and-start) currently installs **v3.0.8-local.2**. Check your build with `milvus version`. Commands marked **.3** require the [v3.0.8-local.3 development build](docs/configuration.md#try-the-development-build).
+
+| Command | What it does |
+|---|---|
+| `milvus` or `milvus start` | Start Milvus or reuse the running server. |
+| `milvus status` | Check readiness, endpoint, process ID and data directory. |
+| `milvus stop` | Shut down cleanly and keep your data. |
+| `milvus restart` | Stop and start the same instance. |
+| `milvus logs` | Print the last 80 lines, up to 64 KiB. |
+| `milvus up` · `milvus down` | **.3** Short aliases for start and stop. |
+| `milvus logs -f` | **.3** Follow the log across restarts. Press Ctrl-C to exit. |
+| `milvus backup ./saved` | Save a [backup](migration/MILVUS_BACKUP.md) in a new directory. |
+| `milvus restore ./saved --suffix _copy` | Restore a copy under new collection names. |
+| `milvus migrate --help` | Show [migration options](migration/MILVUS_BACKUP.md#migrate-to-standalone-or-a-kubernetes-operator-cluster) for another deployment. |
+| `milvus update` | Show manual upgrade guidance. The command does not download a new release. |
+| `milvus uninstall` | Stop the server and remove the installed runtime. Keep data and the portable executable. |
+| `milvus --help` · `milvus version` | List commands or print the Local and Milvus Core versions. |
+
+For scripts, use `milvus status --json`. The default data directory is `~/.milvus/data`.
+
+## Configuration
+
+To change the port on either build, run `MILVUS_LOCAL_PORT=29530 milvus restart`. The instance remembers the port.
+
+**In the .3 development build**, edit `~/.milvus/config.yaml` using native Milvus YAML, or set individual values from the CLI.
+
+```bash
+milvus config set proxy.port 29530
+milvus config set log.level info
+milvus config validate
+milvus restart
+```
+
+| Command | What it does |
+|---|---|
+| `milvus config show` | Preview overrides for the next start. |
+| `milvus config show --active` | Inspect the settings used at the last successful start of the running server. |
+| `milvus config edit` | Edit a temporary copy and validate it before saving. |
+| `milvus config set KEY VALUE` | Save one dotted key without rewriting the bundled defaults. |
+| `milvus config validate --config ./milvus.yaml` | Check an existing file before use. Omit `--config` to check the default file. |
+| `milvus restart --config ./milvus.yaml` | Use a different YAML file for this launch. Also available with `milvus start`. |
+| `milvus config reset` | Back up and remove `config.yaml`. Restart to apply. |
+
+See the [configuration guide](docs/configuration.md) for a working YAML example, settings controlled by Local, precedence and the [published .2 configuration path](docs/configuration.md#configure-the-published-preview).
+
 ## Runtime footprint
 
 | Linux architecture | Download | Installed executable |

@@ -32,6 +32,7 @@ func requestedAuth() (bool, bool, error) {
 }
 
 type instance struct {
+	SavedPort   int    `json:"saved_port,omitempty"` // Previous SDK port under a YAML override.
 	RequireAuth bool   `json:"require_auth,omitempty"`
 	Format      int    `json:"format"`
 	Core        string `json:"core"`
@@ -90,7 +91,7 @@ func (a install) loadInstance() (instance, error) {
 	raw, err := os.ReadFile(file)
 	if err == nil {
 		if json.Unmarshal(raw, &c) != nil || c.Format != 1 || c.Core != version ||
-			!validPort(c.Port) || !validPort(c.S3) || !validPort(c.Etcd) || !validPort(c.Peer) ||
+			!validPort(c.Port) || (c.SavedPort != 0 && !validPort(c.SavedPort)) || !validPort(c.S3) || !validPort(c.Etcd) || !validPort(c.Peer) ||
 			len(c.Access) != 20 || len(c.Secret) != 40 {
 			return c, fail("instance_mismatch", "Invalid or incompatible instance metadata, refusing to start %s", file)
 		}
@@ -140,30 +141,23 @@ func (a install) linguaURL() string {
 	return source
 }
 
+func (a install) prepare() (instance, []string, int, error) {
+	cfg, err := a.launchSettings("")
+	if err != nil {
+		return instance{}, nil, 0, err
+	}
+	if err := a.stageConfig(cfg); err != nil {
+		return instance{}, nil, 0, err
+	}
+	return a.prepareConfig(cfg)
+}
+
 // Reserve all addresses together before persisting any of them. The public,
 // object and etcd endpoints stay stable over restarts. Other ports are ephemeral.
-func (a install) prepare() (instance, []string, int, error) {
-	// Milvus skips missing YAML files. Its fallback settings can fail after
-	// creating database files, so check the release before touching instance data.
-	config := filepath.Join(a.release, "configs", "milvus.yaml")
-	if st, err := os.Stat(config); err != nil || !st.Mode().IsRegular() || st.Size() == 0 {
-		return instance{}, nil, 0, fail("invalid_install", "Missing or invalid Milvus configuration: %s", config)
-	}
-	c, err := a.loadInstance()
-	if err != nil {
-		return c, nil, 0, err
-	}
-	enabled, explicit, err := requestedAuth()
-	if err != nil {
-		return c, nil, 0, err
-	}
+func (a install) prepareConfig(cfg *launchConfig) (instance, []string, int, error) {
+	c := cfg.instance
+	var err error
 	pw, hasPW := os.LookupEnv("COMMON_SECURITY_DEFAULTROOTPASSWORD")
-	if hasPW && pw == "" {
-		return c, nil, 0, fail("invalid_auth", "Empty default root password")
-	}
-	if explicit {
-		c.RequireAuth = enabled
-	}
 	var reserved []net.Listener
 	defer func() {
 		for _, l := range reserved {
@@ -180,7 +174,13 @@ func (a install) prepare() (instance, []string, int, error) {
 		{"METRICS_PORT", &metrics}, {"PROXY_INTERNALPORT", new(int)}, {"ROOTCOORD_PORT", new(int)},
 		{"QUERYNODE_PORT", new(int)}, {"DATANODE_PORT", new(int)}, {"STREAMINGNODE_PORT", new(int)},
 	} {
-		l, e := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(*spec.port))
+		var l net.Listener
+		var e error
+		if spec.name == "PROXY_PORT" && c.internalPort(c.Port) {
+			e = syscall.EADDRINUSE
+		} else {
+			l, e = net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(*spec.port))
+		}
 		if spec.name == "PROXY_PORT" && os.Getenv("MILVUS_LOCAL_PORT") == "auto" && errors.Is(e, syscall.EADDRINUSE) {
 			// Keep any accidentally selected internal port reserved so the OS
 			// cannot offer it again. Release these probes before binding S3/etcd.
@@ -230,7 +230,7 @@ snapshot-count: 10000
 	parallelism := min(3, runtime.NumCPU(), runtime.GOMAXPROCS(0))
 	env = append(env,
 		"HOME="+a.data, "TMPDIR="+a.data+"/tmp", "PATH=/usr/bin:/bin", "LANG=C.UTF-8", "TZ=UTC",
-		"MILVUSCONF="+a.release+"/configs", "MILVUS_RUN_DIR="+a.run, "DEPLOY_MODE=STANDALONE",
+		"MILVUSCONF="+cfg.dir, "MILVUS_RUN_DIR="+a.run, "DEPLOY_MODE=STANDALONE",
 		"ETCD_USE_EMBED=true", "ETCD_CONFIG_PATH="+a.run+"/embed.yaml", "ETCD_DATA_DIR="+a.data+"/etcd",
 		"ETCD_ENDPOINTS=127.0.0.1:"+strconv.Itoa(c.Etcd), "ETCD_LOG_LEVEL=warn", "MILVUS_IP=127.0.0.1",
 		"COMMON_STORAGETYPE=remote", "MQ_TYPE=woodpecker", "WOODPECKER_STORAGE_TYPE=minio",
@@ -250,7 +250,7 @@ snapshot-count: 10000
 		"MINIO_ADDRESS=127.0.0.1", "MINIO_REGION=us-east-1", "MINIO_ACCESSKEYID="+c.Access,
 		"MINIO_SECRETACCESSKEY="+c.Secret, "MINIO_BUCKETNAME=milvus-local", "MILVUS_LOCAL_OBJECTS="+a.data+"/objects",
 		"LOCALSTORAGE_PATH="+a.data+"/local", "ROCKSMQ_PATH="+a.data+"/rdb_data", "PROXY_ACCESSLOG_LOCALPATH="+a.root+"/logs/access",
-		"LOG_LEVEL=warn", "OPENSSL_MODULES="+a.openSSLDir(),
+		"LOG_LEVEL="+cfg.level, "OPENSSL_MODULES="+a.openSSLDir(),
 		"OPENBLAS_NUM_THREADS=1", "GOMAXPROCS="+strconv.Itoa(parallelism), "OMP_NUM_THREADS="+strconv.Itoa(min(2, parallelism)),
 		// This process has a private, single-member etcd and a single
 		// QueryNode. Check for a receiver immediately on shutdown. Upstream
@@ -262,8 +262,12 @@ snapshot-count: 10000
 		"COMMON_GCHELPER_MAXIMUMGOGC=30", "GOGC=30",
 		"MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:400,muzzy_decay_ms:400",
 	)
-	if explicit || c.RequireAuth {
+	if cfg.authExplicit || c.RequireAuth {
 		env = append(env, authEnv+"="+strconv.FormatBool(c.RequireAuth))
+	}
+	if !cfg.authExplicit && cfg.authEnabled {
+		// Check YAML authentication on this launch without saving an environment opt-in.
+		c.RequireAuth = true
 	}
 	if hasPW {
 		env = append(env, "COMMON_SECURITY_DEFAULTROOTPASSWORD="+pw)

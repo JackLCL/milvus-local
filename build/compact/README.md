@@ -1,5 +1,7 @@
 # Rebuild Milvus Local v3.0.8-local.2 for Linux amd64
 
+Run this recipe in a clean [v3.0.8-local.2 checkout](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.2). The source lock pins that release, including its CLI.
+
 The default source profile still uses the official CPU image. This optional recipe targets the **89,790,936-byte** executable. It recompiles the Go server, CLI, loader stub and compression streams. It takes four specific prebuilt shared libraries as a separate build input. No database executable, Git checkout or source cache belongs in that input.
 
 ## Prepare the inputs

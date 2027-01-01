@@ -14,7 +14,14 @@ import (
 	"time"
 )
 
+func validSnapshot(name string) bool {
+	return strings.HasPrefix(name, ".config-") && filepath.Base(name) == name
+}
+
 type process struct {
+	ConfigDir   string `json:"config_dir,omitempty"`
+	ConfigFile  string `json:"config_file,omitempty"`
+	LogLevel    string `json:"log_level,omitempty"`
 	RequireAuth bool   `json:"require_auth,omitempty"`
 	Ready       bool   `json:"ready"`
 	PID         int    `json:"pid"`
@@ -92,13 +99,13 @@ func loaderFailure(err error) error {
 	return err
 }
 
-func (a install) start() (*process, error) {
+func (a install) start(cfg *launchConfig) (*process, error) {
 	f, e := lock(filepath.Join(a.run, "live.lock"), true)
 	if e != nil {
 		return nil, e
 	}
 	defer f.Close()
-	instance, env, metrics, e := a.prepare()
+	instance, env, metrics, e := a.prepareConfig(cfg)
 	if e != nil {
 		return nil, e
 	}
@@ -112,7 +119,7 @@ func (a install) start() (*process, error) {
 		return nil, e
 	}
 	defer log.Close()
-	p := &process{RequireAuth: instance.RequireAuth, Token: nonce(16), Port: instance.Port, Metrics: metrics}
+	p := &process{ConfigDir: filepath.Base(cfg.dir), ConfigFile: cfg.path, LogLevel: cfg.level, RequireAuth: instance.RequireAuth, Token: nonce(16), Port: instance.Port, Metrics: metrics}
 	cmd, cleanup, e := a.engineCommand(f)
 	if e != nil {
 		return nil, e
@@ -167,6 +174,9 @@ func (a install) stop() error {
 		if err == nil {
 			f.Close()
 			_ = os.Remove(filepath.Join(a.run, "process.json"))
+			if validSnapshot(p.ConfigDir) {
+				return os.RemoveAll(filepath.Join(a.run, p.ConfigDir))
+			}
 			return nil
 		}
 		if !errors.Is(err, syscall.EWOULDBLOCK) {
