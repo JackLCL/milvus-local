@@ -29,7 +29,7 @@ Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-comm
 
 [![Install Milvus Local on Linux, check its status, stop it and start it again.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
-[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) · [Verify signatures](release/signing/README.md)
+[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) · [Verify signatures](release/signing/README.md)
 
 ## Try a vector search
 

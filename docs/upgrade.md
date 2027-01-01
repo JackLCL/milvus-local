@@ -6,7 +6,7 @@ Back up important data with [Milvus Backup](milvus-backup.md) first. Allow enoug
 
 ## Prepare the new executable
 
-Download the matching `.run` file from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) and [verify it](../release/signing/README.md) before running it. Start a dedicated Bash session in the download directory. These steps assume the standard .2 executable location. If you use a custom instance, set its existing `MILVUS_LOCAL_HOME` before you begin.
+Download the matching `.run` file from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) and [verify it](../release/signing/README.md) before running it. Start a dedicated Bash session in the download directory. These steps assume the standard .2 executable location. If you use a custom instance, set its existing `MILVUS_LOCAL_HOME` before you begin.
 
 ```bash
 set -euo pipefail

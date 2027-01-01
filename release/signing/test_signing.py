@@ -250,6 +250,35 @@ class OfflineTest(unittest.TestCase):
         self.assertNotIn("ran-installer", self.call("install-strict.sh", COMMIT, ok=False))
         self.assertEqual(list(self.root.glob("milvus-verified.*")), [])
 
+    def test_linux_downloads(self):
+        import shutil
+
+        arm = ASSET.replace("amd64", "arm64")
+        (self.dist / arm).write_text("arm fixture")
+        pin = manifest(self.dist, "SHA256SUMS.all",
+                       ["install.sh", ASSET, arm, "SHA256SUMS", "NOTICE.txt"])
+        self.bundle.write_text(json.dumps(mock_statement(self.dist, COMMIT)))
+        archive = {p.name: digest(p) for p in self.dist.iterdir()}
+        release = self.root / "release"
+        shutil.copytree(HERE, release / "signing")
+        script = release / "stage-linux.sh"
+        shutil.copyfile(HERE.parent / script.name, script)
+        (release / "approved-manifest.sha256").write_text(pin + "\n")
+
+        out = self.root / "linux downloads"
+        self.call(script, self.dist, COMMIT, out)
+        self.assertEqual({p.name for p in out.iterdir()}, {ASSET, arm, "SHA256SUMS"})
+        self.assertEqual((out / "SHA256SUMS").read_text(),
+                         "".join(f"{archive[n]}  {n}\n" for n in [ASSET, arm]))
+        for name in [ASSET, arm]:
+            self.assertEqual(archive[name], digest(out / name))
+        self.call(script, self.dist, COMMIT, out, ok=False)
+        self.assertEqual(archive, {p.name: digest(p) for p in self.dist.iterdir()})
+
+        (self.dist / arm).write_text("changed")
+        self.call(script, self.dist, COMMIT, self.root / "bad", ok=False)
+        self.assertFalse((self.root / "bad").exists())
+
     def test_draft_round_trip(self):
         import shutil
 
