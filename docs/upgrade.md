@@ -6,7 +6,7 @@ Back up important data with [Milvus Backup](milvus-backup.md) first. Allow enoug
 
 ## Prepare the new executable
 
-Download the matching `.run` file from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) and [verify it](../release/signing/README.md) before running it. Start a dedicated Bash session in the download directory. These steps assume the standard .2 executable location. If you use a custom instance, set its existing `MILVUS_LOCAL_HOME` before you begin.
+Download the matching `.run` file from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) and [verify it](../release/signing/README.md#verify-a-manual-download) before running it. Start a dedicated Bash session in the download directory. These steps assume the standard .2 executable location. If you use a custom instance, set its existing `MILVUS_LOCAL_HOME` before you begin.
 
 ```bash
 set -euo pipefail
@@ -25,7 +25,7 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) exit 1 ;;
 esac
-package="./milvus-local-v3.0.8-local.3-linux-$arch.run"
+package="./milvus-$arch.run"
 next=$(mktemp -d "$HOME/.milvus-v3.XXXXXXXX")
 printf 'New instance directory  %s\n' "$next"
 stage=$(mktemp -d "$HOME/.milvus-bin.XXXXXXXX")

@@ -243,6 +243,14 @@ def pack(new, out, manifest):
         streams=streams,
     )
     assert digest(new) == engine
+    # The pinned curl installer still consumes the original extractor.
+    # Ship a second native entry point over exactly the same compressed bytes.
+    sp.run(["bash", Path(__file__).parent / "stub.sh", "src", "direct", "--direct"], check=True)
+    manual = out / "milvus-amd64.run"
+    with manual.open("xb") as f:
+        f.write(Path("direct/stub").read_bytes())
+        f.write(memoryview(run)[len(stub):])
+    manual.chmod(0o700)
     pkg = out / "milvus.run"
     pkg.write_bytes(run)
     pkg.chmod(0o700)

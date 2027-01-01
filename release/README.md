@@ -2,18 +2,32 @@
 
 Milvus Local 3.0.8-local.3 runs Milvus 3.0.8 in one process. Installation and [the curl quickstart](../README.md#try-a-vector-search) require no Python environment, Docker or compiler. The [quickstart](../README.md#install-and-start) detects the Linux architecture, verifies the matching release installer and starts a persistent service on the loopback interface. The [launcher on main](../install-linux.sh) is separate from the signed release files listed below. See [JSON output for automation](../installer/README.md) and [independent signature verification](signing/README.md).
 
-| Linux host | Installer | Download | Installed executable |
+| Linux host | Manual installer | Manual download | Installed executable |
 |---|---|---:|---:|
-| x86-64 | install.sh | 89,793,728 bytes | 621,624,920 bytes |
-| ARM64 | install-arm64.sh | 88,948,904 bytes | 546,717,104 bytes |
+| x86-64 | [milvus-amd64.run](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-amd64.run) | 89,798,080 bytes | 621,624,920 bytes |
+| ARM64 | [milvus-arm64.run](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-arm64.run) | 88,953,240 bytes | 546,717,104 bytes |
 
 Use Linux with 4 KiB pages, a user-owned executable home directory, an executable temporary directory, kernel support for memfd and execution through /proc/self/fd. Start with 2 GiB of free space for a small trial. Data, indexes, logs and optional resources need additional space. The ARM64 package was tested in Linux on Apple Silicon using hardware virtualization. It requires a Linux guest on macOS. Results do not establish compatibility with every board or sandbox.
 
 ## Manual and offline installation
 
-The [Linux download page](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) has one `.run` per architecture and a `SHA256SUMS` file for those two packages. Download just the package for your CPU. To check the download against this list, put both files in a new directory and run `sha256sum --check --ignore-missing SHA256SUMS` there.
+Download the matching `.run` from the [Linux release](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) and [verify the installer](signing/README.md#verify-a-manual-download). The single file works offline. Run the command for your CPU in the download directory.
 
-For offline setup, also get the matching installer from the [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). [Verify the package and installer](signing/README.md#verify-a-manual-download) before transferring them together. Run `bash install.sh --json` on x86-64 or `bash install-arm64.sh --json` on ARM64 from that directory. Both installers accept `--source` followed by a directory or HTTPS mirror.
+**Linux x86-64**
+
+```bash
+chmod +x milvus-amd64.run && ./milvus-amd64.run
+```
+
+**Linux ARM64**
+
+```bash
+chmod +x milvus-arm64.run && ./milvus-arm64.run
+```
+
+The installer extracts `~/.local/bin/milvus` and starts it. Running it again reuses the same executable and service. You can delete the `.run` file. Run `milvus` to start again or `milvus status` to check readiness. Follow the [shell setup](../installer/README.md#use-the-milvus-command) if your terminal needs a PATH update.
+
+To extract without starting, supply an output filename such as `./milvus-amd64.run ./milvus` in a private directory. An existing, different executable is protected. The [original signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) still supplies the versioned extractors and matching shell scripts used by curl, strict installation and private mirrors. Both installation methods produce the same executable.
 
 ## Upgrading from .2
 

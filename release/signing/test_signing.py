@@ -254,7 +254,9 @@ class OfflineTest(unittest.TestCase):
         import shutil
 
         arm = ASSET.replace("amd64", "arm64")
-        (self.dist / arm).write_text("arm fixture")
+        (self.dist / ASSET).write_bytes(bytes(152472) + b"x" * 100)
+        (self.dist / arm).write_bytes(bytes(148608) + b"a" * 100)
+        manifest(self.dist, "SHA256SUMS", ["install.sh", ASSET])
         pin = manifest(self.dist, "SHA256SUMS.all",
                        ["install.sh", ASSET, arm, "SHA256SUMS", "NOTICE.txt"])
         self.bundle.write_text(json.dumps(mock_statement(self.dist, COMMIT)))
@@ -266,17 +268,25 @@ class OfflineTest(unittest.TestCase):
         (release / "approved-manifest.sha256").write_text(pin + "\n")
 
         out = self.root / "linux downloads"
-        self.call(script, self.dist, COMMIT, out)
-        self.assertEqual({p.name for p in out.iterdir()}, {ASSET, arm, "SHA256SUMS"})
-        self.assertEqual((out / "SHA256SUMS").read_text(),
-                         "".join(f"{archive[n]}  {n}\n" for n in [ASSET, arm]))
-        for name in [ASSET, arm]:
-            self.assertEqual(archive[name], digest(out / name))
-        self.call(script, self.dist, COMMIT, out, ok=False)
+        x86 = self.root / "milvus-amd64.run"
+        arm64 = self.root / "milvus-arm64.run"
+        x86.write_bytes(b"launcher" + b"x" * 100)
+        arm64.write_bytes(b"launcher" + b"a" * 100)
+        approved = release / "linux-installers.sha256"
+        approved.write_text("".join(f"{digest(p)}  {p.name}\n" for p in (x86, arm64)))
+
+        self.call(script, self.dist, COMMIT, x86, arm64, out)
+        self.assertEqual({p.name for p in out.iterdir()}, {x86.name, arm64.name, "SHA256SUMS"})
+        self.assertEqual((out / "SHA256SUMS").read_bytes(), approved.read_bytes())
+        for p in (x86, arm64):
+            self.assertEqual(digest(p), digest(out / p.name))
+        self.call(script, self.dist, COMMIT, x86, arm64, out, ok=False)
         self.assertEqual(archive, {p.name: digest(p) for p in self.dist.iterdir()})
 
-        (self.dist / arm).write_text("changed")
-        self.call(script, self.dist, COMMIT, self.root / "bad", ok=False)
+        arm64.write_bytes(b"different" + b"a" * 100)
+        self.call(script, self.dist, COMMIT, x86, arm64, self.root / "wrong-stub", ok=False)
+        arm64.write_bytes(b"changed payload" + b"z" * 100)
+        self.call(script, self.dist, COMMIT, x86, arm64, self.root / "bad", ok=False)
         self.assertFalse((self.root / "bad").exists())
 
     def test_draft_round_trip(self):

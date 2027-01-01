@@ -12,5 +12,6 @@ export PYTHON=${PYTHON:-python3}
 bash "$root/toolchain.sh" "$debs"
 bash "$root/encode.sh" "$PWD/milvus"
 bash "$root/stub.sh"
+bash "$root/stub.sh" --direct
 "$PYTHON" -IBS "$root/image.py" seal . install.run
-sha256sum milvus install.run
+sha256sum milvus install.run milvus-arm64.run
