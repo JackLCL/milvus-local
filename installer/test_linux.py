@@ -27,7 +27,7 @@ def x86_installer(lock):
 
 class LinuxInstall(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(prefix="milvus install ")
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.stage = self.home / "tmp"
@@ -68,6 +68,60 @@ esac
         self.assertEqual(json.loads(result.stdout)["code"], code, result.stderr)
         self.assertEqual(list(self.stage.iterdir()), [])
         self.assertFalse((self.home / ".local/bin/milvus").exists())
+
+    def quickstart(self, *args):
+        # Exercise a successful installation without the full release binary.
+        installer = self.home / "install.sh"
+        pin = hashlib.sha256(installer.read_bytes()).hexdigest()
+        installer.write_text("""set -eu
+mkdir -p "$HOME/.local/bin"
+echo '#!/bin/bash' > "$HOME/.local/bin/milvus"
+echo 'exit 0' >> "$HOME/.local/bin/milvus"
+chmod 700 "$HOME/.local/bin/milvus"
+if [[ ${!#} == --json ]]; then echo '{"ready":true}'; fi
+""")
+        script = SCRIPT.replace(pin, hashlib.sha256(installer.read_bytes()).hexdigest())
+        return subprocess.run(["bash", "-s", "--", *args], input=script,
+                              env=self.env, cwd=self.home, text=True, check=True,
+                              capture_output=True, timeout=10)
+
+    def test_milvus_on_path(self):
+        self.env["PATH"] += f":{self.home}/.local/bin"
+        result = self.quickstart()
+        self.assertIn("just run 'milvus'", result.stderr)
+        self.assertNotIn("export PATH", result.stderr)
+        subprocess.run(["milvus"], env=self.env, check=True)
+
+    def test_path_hint_works_in_the_calling_shell(self):
+        profile = self.home / ".bashrc"
+        profile.write_text("# existing config\n")
+        result = self.quickstart()
+        self.assertEqual(profile.read_text(), "# existing config\n")
+        self.assertFalse((self.home / ".profile").exists())
+        hint = result.stderr.splitlines()[-1].strip()
+        self.assertEqual(hint, 'export PATH="$PATH:$HOME/.local/bin"')
+        subprocess.run(["bash", "-ec", hint + '\nmilvus'], env=self.env, check=True)
+
+    def test_existing_milvus_takes_precedence(self):
+        self.tool("milvus", 'touch "$HOME/executed"')
+        self.env["PATH"] += f":{self.home}/.local/bin"
+        result = self.quickstart()
+        self.assertFalse((self.home / "executed").exists())
+        self.assertIn("Another command", result.stderr)
+        self.assertIn("~/.local/bin/milvus", result.stderr)
+        self.assertNotIn("export PATH", result.stderr)
+
+    def test_json_has_no_command_hint(self):
+        result = self.quickstart("--json")
+        self.assertEqual(result.stdout, '{"ready":true}\n')
+        self.assertEqual(result.stderr, "")
+
+    def test_failed_install_has_no_command_hint(self):
+        result = subprocess.run(["bash"], input=SCRIPT, env=self.env, cwd=self.home,
+                                text=True, capture_output=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("[checksum]", result.stderr)
+        self.assertNotIn("export PATH", result.stderr)
 
     def test_routes_only_the_matching_installer_and_package(self):
         for machine, arch, installer in [

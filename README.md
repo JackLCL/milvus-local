@@ -9,38 +9,27 @@ No Docker. No Python. No compiler. No separate services.
 curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-linux.sh | bash
 ```
 
-**Under 90 MB to download.** The installer detects Linux x86-64 (89.79 MB) or ARM64 (88.91 MB), verifies the package and starts Milvus. The database, metadata and object storage run in one process.
+**Under 90 MB to download.** On Linux, the installer picks x86-64 or ARM64 and starts Milvus.
 
-Look for these two lines in the output.
+**Already installed?**
 
-```text
-Endpoint  http://127.0.0.1:19530
-Ready     true
+```bash
+milvus
 ```
 
-## Check with curl
+`milvus status` · `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-command)
 
-List collections directly over HTTP. Use the printed endpoint if it differs from the default.
+## Check with curl
 
 ```bash
 curl -fsS http://127.0.0.1:19530/v2/vectordb/collections/list -d '{}'
 ```
 
-A fresh database returns `{"code":0,"data":[]}`. You can now use the REST API or connect a standard Milvus SDK.
+A fresh database returns `{"code":0,"data":[]}`.
 
 [![One command installs Milvus Local, curl checks the database, and two commands stop and restart it.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
 [Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download the Linux preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) · [Verify signatures](release/signing/README.md)
-
-## Stop and start
-
-```bash
-~/.local/bin/milvus status   # Check the running instance
-~/.local/bin/milvus stop     # Stop and keep the data
-~/.local/bin/milvus          # Start again
-```
-
-Data stays in `~/.milvus/data` by default. Running `milvus` again reuses the existing process. For scripts, `~/.local/bin/milvus status --json` returns `ready`, `uri` and `pid`. If the port is busy, run `MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus --json` and use the returned `uri`.
 
 ## Try a vector search
 
@@ -111,7 +100,7 @@ On Linux x86-64, an empty database used **131.4 MiB of resident memory** on aver
 
 This [developer preview](release/README.md) runs Milvus 3.0.8. Use Bash, curl, a Linux kernel with 4 KiB pages and a home directory that allows executables. Allow space for data, indexes and logs. [Language resources](release/README.md#optional-features) and [backup tools](migration/MILVUS_BACKUP.md) download only when used.
 
-[Install offline](release/README.md) · [Back up and migrate](migration/MILVUS_BACKUP.md)
+[Ports and data](installer/README.md#choose-a-port-and-data-directory) · [Install offline](release/README.md) · [Back up and migrate](migration/MILVUS_BACKUP.md)
 
 ## For developers
 

@@ -12,7 +12,7 @@ Start Milvus Local and pause writes and schema changes. Choose an existing colle
 python3.11 -m venv .cache/migration-venv
 source .cache/migration-venv/bin/activate
 python -m pip install -r tests/sdk/requirements.txt
-~/.local/bin/milvus status
+milvus status
 python migration/snapshot.py export notes ./notes-backup
 ```
 
