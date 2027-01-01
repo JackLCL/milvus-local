@@ -1,32 +1,30 @@
 # Milvus Local
 
-[简体中文](README.zh-CN.md) · [Local build demo](docs/milvus-local-quickstart.mp4) · [Build from source](BUILD.md)
-
-**Run native Milvus locally.** Apps and agents share a persistent database in one process. Running the service requires no Docker or separate setup for etcd or object storage.
-
-<p align="center">
-  <img src="docs/milvus-local-demo.gif" width="800" alt="Install and start Milvus Local with curl, check readiness, insert and search three memories with PyMilvus, then run milvus stop.">
-</p>
-
 ## Install and start
 
-The [Linux developer preview v3.0.8-local.2](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) includes two self-extracting packages. Run the command matching `uname -m`. Use Bash, curl, 4 KiB pages and a home directory that allows executables. Installation needs no compiler or Docker.
-
-**x86-64** (`x86_64`, 89.79 MB)
+**Linux x86-64** (`x86_64`, 89.79 MB)
 
 ```bash
 curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh | bash
 ```
 
-**ARM64** (`aarch64`, 88.91 MB)
+**Linux ARM64** (`aarch64`, 88.91 MB)
 
 ```bash
 curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install-arm64.sh | bash
 ```
 
-The installer checks the package and extracted executable, installs `~/.local/bin/milvus` and starts the service. When you see `"ready":true`, connect to `http://127.0.0.1:19530`. If another version is installed, back up your data and test under a fresh account. See [signature verification](release/signing/README.md) and [platform limits and optional resources](release/README.md).
+Choose the command that matches `uname -m`. The installer verifies the download, installs `~/.local/bin/milvus` and starts the service. When `Ready` is `true`, connect to `http://127.0.0.1:19530`.
 
-To build on Linux x86-64, prepare the [build environment](BUILD.md#prerequisites) and run `make install` or use the [source installer](install.sh).
+Milvus Local runs a persistent vector database in one process. Apps and agents can share it without Docker or separate etcd and object storage services.
+
+The [v3.0.8-local.2 developer preview](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.2) requires Linux with 4 KiB pages, Bash, curl and a home directory that allows executables. If you already have another version installed, back up your data and try the preview under a fresh account.
+
+[Platform requirements](release/README.md) · [Verify signatures](release/signing/README.md) · [Build from source](BUILD.md) · [Watch the demo](docs/milvus-local-quickstart.mp4)
+
+<p align="center">
+  <img src="docs/milvus-local-demo.gif" width="800" alt="Install and start Milvus Local with curl, check readiness, insert and search three memories with PyMilvus, then run milvus stop.">
+</p>
 
 ## Run a search
 
@@ -57,6 +55,8 @@ Agents can read `ready` and `uri` from `milvus status --json`. Data stays in `~/
 ## Runtime footprint
 
 The default source build produces a **162.55 MB** self-extracting package. We verified startup with 1 CPU, 512 MiB RAM and a 2 GiB workspace. [See startup time, memory and read/write measurements](docs/measurements.md).
+
+To build on Linux x86-64, prepare the [build environment](BUILD.md#prerequisites) and run `make install` or use the [source installer](install.sh).
 
 ## Choose a deployment
 

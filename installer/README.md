@@ -1,8 +1,12 @@
 # Install and start
 
-The [quickstart](../README.md#install-and-start) builds the source preview. The [entry script](../install.sh) checks the platform and build tools, fetches a pinned Git revision into a temporary directory and runs `make install`. The build verifies the package and final executable. Set `TMPDIR` to an executable filesystem with enough room for the build. The temporary checkout is removed on exit. The installed CLI and data stay in your home directory.
+The [quickstart](../README.md#install-and-start) installs a prebuilt package for Linux x86-64 or ARM64. Use `~/.local/bin/milvus` to start it again.
 
-The [build requirements](../BUILD.md#prerequisites) apply to the first installation. For later starts, use `~/.local/bin/milvus` directly.
+## Build from source on Linux x86-64
+
+The [source installer](../install.sh) checks the platform and build tools, fetches a pinned Git revision into a temporary directory and runs `make install`. The build verifies the package and final executable. Set `TMPDIR` to an executable filesystem with enough room for the build. The temporary checkout is removed on exit. The installed CLI and data stay in your home directory.
+
+Prepare the [build environment](../BUILD.md#prerequisites) before running the source installer.
 
 For scripts and agents, enable Bash pipeline error handling so a failed initial download returns a nonzero exit code. Check `ready` and read `uri` and `cli` from stdout.
 
