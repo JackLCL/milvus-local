@@ -2,7 +2,7 @@
 
 Run the database and the [REST example](../README.md#try-a-vector-search) with Bash and curl. No Python environment, Docker daemon or compiler is required.
 
-The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. For an existing .2 installation, follow the [upgrade guide](../docs/upgrade.md) first.
+Check the [Linux requirements](../release/README.md#system-requirements) before installing. The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. For an existing .2 installation, follow the [upgrade guide](../docs/upgrade.md) first.
 
 Once the server is ready, `milvus` and `milvus status` show the active address.
 
@@ -42,14 +42,14 @@ For scripts, use `milvus --json` to start or reuse a server and `milvus status -
 
 ## Install from a script
 
-For automation, enable pipeline error handling and read `ready`, `uri` and `cli` from the JSON output.
+In Bash, use `pipefail` so that a failed download fails the pipeline even if Bash receives an empty script. Check the exit status and require `ready: true` before using `uri` and `cli` from the JSON output.
 
 ```bash
 set -o pipefail
 curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-linux.sh | bash -s -- --json
 ```
 
-`--source` changes where the installer looks for the package. The launcher still fetches the selected installer from GitHub. For a fully offline installation, use the [versioned release files](../release/README.md).
+`--source` changes where the installer looks for the package. The launcher still fetches the selected installer from GitHub. For a fully offline installation, transfer the [verified self-installing file](../release/README.md#manual-and-offline-installation).
 
 Run `python3 -IBS installer/test_linux.py` from the repository root to test architecture selection and checksum failures offline.
 
@@ -57,11 +57,19 @@ Run `python3 -IBS installer/test_linux.py` from the repository root to test arch
 
 See the [configuration guide](../docs/configuration.md) for native Milvus YAML, CLI overrides and configuration precedence.
 
-The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the port is occupied, run `MILVUS_LOCAL_PORT=auto milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Back up your data before changing versions.
+The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the installer reports `port_unavailable` for the client port, start the installed executable on a free port. This works even before you set up your PATH.
+
+```bash
+MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus
+```
+
+Use the printed endpoint for the SDK and REST requests. For scripts, add `--json` and read `uri`. Milvus Local remembers the selected port unless you override it in the [configuration](../docs/configuration.md).
+
+To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Back up your data before changing versions.
 
 ## Build from source on Linux x86-64
 
-The [source installer](../install.sh) checks the platform and build tools, fetches a pinned Git revision into a temporary directory and runs `make install`. The build verifies the package and final executable. Set `TMPDIR` to an executable filesystem with enough room for the build. The temporary checkout is removed on exit. The installed CLI and data stay in your home directory.
+For a prebuilt package, use [install-linux.sh](../install-linux.sh). The root [install.sh](../install.sh) is a developer tool for building v3.0.8-local.3 from source. It checks the platform and build tools, fetches a pinned Git revision into a temporary directory and runs `make install`. The build verifies the package and final executable. Set `TMPDIR` to an executable filesystem with enough room for the build. The temporary checkout is removed on exit. The installed CLI and data stay in your home directory.
 
 Prepare the [build environment](../BUILD.md#prerequisites) before running the source installer.
 

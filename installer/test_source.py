@@ -50,9 +50,16 @@ echo '{"ready":true}'""")
         self.assertEqual(result.stdout, '{"ready":true}\n')
         commands = (self.root / "git.log").read_text().splitlines()
         revision = commands[-1].split()[-1]
-        self.assertRegex(revision, r"^[0-9a-f]{40}$")
+        self.assertEqual(revision, "4298071bebd5e843fcd9234f74519804c523599e")
         self.assertIn("fetch ", commands[-2])
         self.assertIn(revision, commands[-2])
+
+    def test_help_links_to_binary_without_building(self):
+        result = self.pipe("--help")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("source build", result.stderr)
+        self.assertIn("#install-and-start", result.stderr)
+        self.assertFalse((self.root / "git.log").exists())
 
     def test_unsupported_python(self):
         self.tool("python3", "exit 1")

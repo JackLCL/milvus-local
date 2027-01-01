@@ -2,31 +2,44 @@
 
 These tools cover Milvus Local v3.0.8-local.3. The standard installer checks package bytes using its embedded digest. Strict verification also checks who authorized those bytes and which source revision contained the release policy.
 
-## Verify the curl installation
-
-Start in a source checkout you trust independently. Obtain the full 40-character release commit from a trusted maintainer channel or independently reviewed Git history. Check that your verifier comes from that revision. Never execute verification code or import a root of trust supplied with unverified downloads.
-
-For the optional strict path use Bash 4+, standard GNU tools, curl, and a trusted GitHub CLI. We checked the CLI verification flags with an independently signed test fixture on gh 2.91.0 and 2.106.0. Set `TRUSTED_COMMIT` to the original `v3.0.8-local.3` commit and run one command.
-
-```bash
-bash release/signing/install-strict.sh "$TRUSTED_COMMIT" --json
-```
-
-The command chooses the installer and self-extracting package for the host CPU. It uses the original [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh` on x86-64 or `install-arm64.sh` on ARM64. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
-
 ## Verify a manual download
 
-The [manual installers](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) have a separate attestation for the new launchers. The database executable inside each package is unchanged. Use a trusted checkout of `v3.0.8-local.3.linux.1` and its independently reviewed 40-character commit as `INSTALLER_COMMIT`. With an authenticated GitHub CLI, run the command for your file before launching it.
+Download [SHA256SUMS](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/SHA256SUMS) into a clean directory with the matching `milvus-amd64.run` or `milvus-arm64.run`. Run this command there before installing.
 
 ```bash
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Look for `OK` beside the filename you downloaded. This checks file integrity against the manifest. To verify the publisher and release workflow independently, also check the signature below.
+
+### Verify the installer signature
+
+The [manual installers](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) have a separate attestation for the new launchers. The database executable inside each package is unchanged. Use a trusted checkout of `v3.0.8-local.3.linux.1` and confirm the [installer commit](https://github.com/JackLCL/milvus-local/commit/2a7d4189544659731103f4c504d2eaaffc795b52) independently. Set `INSTALLER_COMMIT` to its full SHA. With an authenticated GitHub CLI, run the command for your file before launching it.
+
+```bash
+INSTALLER_COMMIT=2a7d4189544659731103f4c504d2eaaffc795b52
 bash release/signing/verify-linux.sh "$HOME/Downloads/milvus-amd64.run" "$INSTALLER_COMMIT"
 ```
 
 ```bash
+INSTALLER_COMMIT=2a7d4189544659731103f4c504d2eaaffc795b52
 bash release/signing/verify-linux.sh "$HOME/Downloads/milvus-arm64.run" "$INSTALLER_COMMIT"
 ```
 
-The same command accepts the release's `SHA256SUMS`. For offline use, transfer the verified installer or set `MILVUS_INSTALLER_BUNDLE` to the attestation bundle and `MILVUS_TRUSTED_ROOT` to the independently refreshed root described below. To check file integrity alone, put the matching `SHA256SUMS` beside your installer and run `sha256sum --check --ignore-missing SHA256SUMS` in that directory.
+The same command accepts the release's `SHA256SUMS`. For offline use, transfer the verified installer or set `MILVUS_INSTALLER_BUNDLE` to the attestation bundle and `MILVUS_TRUSTED_ROOT` to the independently refreshed root described below.
+
+## Verify the curl installation
+
+Start in a source checkout you trust independently. Obtain the full 40-character release commit from a trusted maintainer channel or independently reviewed Git history. Check that your verifier comes from that revision. Never execute verification code or import a root of trust supplied with unverified downloads.
+
+For the optional strict path use Bash 4+, standard GNU tools, curl, and a trusted GitHub CLI. We checked the CLI verification flags with an independently signed test fixture on gh 2.91.0 and 2.106.0. Verify the [original v3.0.8-local.3 commit](https://github.com/JackLCL/milvus-local/commit/4298071bebd5e843fcd9234f74519804c523599e) independently.
+
+```bash
+TRUSTED_COMMIT=4298071bebd5e843fcd9234f74519804c523599e
+bash release/signing/install-strict.sh "$TRUSTED_COMMIT" --json
+```
+
+The command chooses the installer and self-extracting package for the host CPU. It uses the original [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3). It verifies the exact signed subject set against `SHA256SUMS.all`, then checks all installation inputs locally before invoking `install.sh` on x86-64 or `install-arm64.sh` on ARM64. Optional assets are covered by the statement, but their contents are only checked when you run the full verification command. A failed signature check stops installation. There is no login prompt or alternate unsigned download.
 
 ### Verify an original versioned extractor
 

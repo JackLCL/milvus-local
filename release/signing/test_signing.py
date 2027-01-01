@@ -187,8 +187,6 @@ class OfflineTest(unittest.TestCase):
 
     def test_arm64_verified_install(self):
         uname = self.root / "bin" / "uname"
-        uname.write_text("#!/bin/sh\necho Linux aarch64\n")
-        uname.chmod(0o700)
         arm = ASSET.replace("amd64", "arm64")
         (self.dist / arm).write_text("arm fixture")
         (self.dist / "install-arm64.sh").write_text(
@@ -199,7 +197,11 @@ class OfflineTest(unittest.TestCase):
                  ["install.sh", ASSET, "install-arm64.sh", arm, "SHA256SUMS", "NOTICE.txt"])
         self.bundle.write_text(json.dumps(mock_statement(self.dist, COMMIT)))
         (self.dist / ASSET).unlink()
-        self.assertEqual(self.call("install-strict.sh", COMMIT, "--json").strip(), "arm-installer")
+        for arch in ("aarch64", "arm64"):
+            with self.subTest(arch=arch):
+                uname.write_text(f"#!/bin/sh\necho Linux {arch}\n")
+                uname.chmod(0o700)
+                self.assertEqual(self.call("install-strict.sh", COMMIT, "--json").strip(), "arm-installer")
         (self.dist / arm).write_text("modified")
         self.call("install-strict.sh", COMMIT, "--json", ok=False)
 

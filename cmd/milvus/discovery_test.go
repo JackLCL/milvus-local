@@ -49,7 +49,7 @@ func TestLifecycleCommands(t *testing.T) {
 	if !strings.HasPrefix(overview, "milvus [--config FILE] [--json]\n") {
 		t.Fatal("expected the default invocation first", overview)
 	}
-	for _, op := range []string{"start", "status", "stop", "restart"} {
+	for _, op := range []string{"start", "status", "stop", "restart", "update"} {
 		text := helpText([]string{op, "--help"})
 		line, _, _ := strings.Cut(text, "\n")
 		if line == "" || !strings.Contains(overview, line+"\n") || text != helpText([]string{"help", op}) {
@@ -59,6 +59,21 @@ func TestLifecycleCommands(t *testing.T) {
 	aliases := regexp.MustCompile(`\bmilvus (start|up|down)\b`)
 	if match := aliases.FindString(overview + "\n" + configHelp); match != "" {
 		t.Fatalf("unexpected alias in help: %s", match)
+	}
+}
+
+func TestManualUpdateGuidance(t *testing.T) {
+	a := configFixture(t)
+	help := helpText([]string{"update", "-h"})
+	if strings.Contains(usage+help, "local.run") || !strings.Contains(help, "milvus update [--json]") {
+		t.Fatalf("unexpected update usage: %q", help)
+	}
+	for _, jsonMode := range []bool{false, true} {
+		r, err := a.command([]string{"update"}, jsonMode)
+		if err != nil || r.Status != "current" || !strings.Contains(help, r.Message) ||
+			!strings.Contains(r.Message, "manual") || !strings.Contains(r.Message, "/docs/upgrade.md") {
+			t.Fatalf("unexpected update guidance: %+v, %v", r, err)
+		}
 	}
 }
 
@@ -107,8 +122,12 @@ func TestOptInPortRecovery(t *testing.T) {
 	setting := strconv.Itoa(busy)
 	t.Setenv("MILVUS_LOCAL_PORT", setting)
 	var p *problem
-	if _, _, _, err := a.prepare(); !errors.As(err, &p) || p.Code != "port_unavailable" || !strings.Contains(p.Error(), "MILVUS_LOCAL_PORT=auto") {
+	if _, _, _, err := a.prepare(); !errors.As(err, &p) || p.Code != "port_unavailable" || !strings.Contains(p.Error(), "MILVUS_LOCAL_PORT=auto '"+a.cliPath()+"'") {
 		t.Fatalf("fixed port conflict: %v", err)
+	}
+	cfg := &launchConfig{path: "/tmp/Joe's test.yaml"}
+	if got := a.portRetry(cfg); !strings.HasSuffix(got, ` --config '/tmp/Joe'\''s test.yaml'`) {
+		t.Fatalf("missing quoted config override: %s", got)
 	}
 	if _, err := os.Stat(filepath.Join(a.data, "instance.json")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("unexpected metadata after conflict", err)

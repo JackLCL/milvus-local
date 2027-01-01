@@ -233,7 +233,7 @@ func TestUpdateRejectsBinaryScript(t *testing.T) {
 	}
 	_, err := a.command([]string{"update", name}, true)
 	var p *problem
-	if !errors.As(err, &p) || p.Code != "installer_format" {
+	if !errors.As(err, &p) || p.Code != "installer_format" || !strings.Contains(p.Message, upgradeGuide) {
 		t.Fatalf("unexpected update result: %v", err)
 	}
 }

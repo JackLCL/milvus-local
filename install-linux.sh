@@ -47,9 +47,10 @@ main() {
         *) fail platform 'Milvus Local requires Linux on x86-64 or ARM64.' ;;
     esac
 
-    script=$(mktemp -- "${TMPDIR:-/tmp}/milvus-local.XXXXXXXX") ||
-        fail temporary 'Cannot create a temporary installer file.'
-    trap 'rm -f -- "$script"' EXIT
+    work=$(mktemp -d -- "${TMPDIR:-/tmp}/milvus-local.XXXXXXXX") ||
+        fail temporary 'Cannot create a temporary installer directory.'
+    local script="$work/installer"
+    trap 'rm -f -- "$work/installer" "$work/stderr"; rmdir -- "$work"' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
     curl -qfsSL --proto '=https' --proto-redir '=https' --globoff --max-redirs 5 \
@@ -64,8 +65,23 @@ main() {
     [[ ${digest%% *} == "$expected" ]] || fail checksum 'Installer SHA-256 mismatch.'
 
     # A saved x86-64 installer otherwise looks for the package beside itself.
-    bash "$script" --source "$release" "$@"
-    if [[ $json == 0 ]]; then command_hint >&2; fi
+    if [[ $json == 1 ]]; then
+        bash "$script" --source "$release" "$@"
+        return
+    fi
+
+    # Only the verified CLI reports this startup error. Its .3 retry hint
+    # assumes that "milvus" resolves to the just-installed executable.
+    local rc=0
+    bash "$script" --source "$release" "$@" 2>"$work/stderr" || rc=$?
+    local error
+    error=$(<"$work/stderr")
+    if [[ $error == 'Milvus Local [port_unavailable] '* ]]; then
+        error=${error/'MILVUS_LOCAL_PORT=auto milvus --json'/'MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus'}
+    fi
+    if [[ -n $error ]]; then printf '%s\n' "$error" >&2; fi
+    if (( rc == 0 )); then command_hint >&2; fi
+    return "$rc"
 }
 
 main "$@" </dev/null

@@ -13,8 +13,12 @@ Keep changes to upstream Milvus in the local build process. Use the [Standalone 
 
 ## Updating the quickstart
 
-The [Linux launcher](install-linux.sh) selects a versioned installer for each supported CPU. Check the pinned digests against the approved release files. Run `python3 -IBS installer/test_linux.py` and test both [`milvus status`](README.md#check-status) and the [curl example](README.md#try-a-vector-search) from a clean home. Keep all user-facing examples, output and demos in English. Preserve language-specific test data for Unicode interoperability and tokenizer checks.
+The [Linux launcher](install-linux.sh) selects a versioned installer for each supported CPU. Check the pinned digests against the approved release files. Run `python3 -IBS installer/test_linux.py` and test both [`milvus status`](README.md#cli-reference) and the [curl example](README.md#try-a-vector-search) from a clean home. Keep all user-facing examples, output and demos in English. Preserve language-specific test data for Unicode interoperability and tokenizer checks.
 
 ## Updating the source installer
 
 The revision in [install.sh](install.sh) selects a tested source commit. Keep that commit reachable from `main`. Verify the command from a clean directory without GitHub credentials when updating the pin. The Local version follows `v<core>-local.<revision>`. Check the [distribution notes](BUILD.md#distribution) before preparing any binary release.
+
+## Artwork
+
+The README, demo and [social preview](docs/social-preview.png) use the [Milvus color icon](https://github.com/milvus-io/artwork/blob/e8e38c06760d1d6f066b426bf2d8dc667fbb0f23/icon/color/milvus-icon-color.svg) from [milvus-io/artwork](https://github.com/milvus-io/artwork). Preserve the original proportions and colors. See the [upstream usage guidelines](https://github.com/milvus-io/artwork/blob/e8e38c06760d1d6f066b426bf2d8dc667fbb0f23/LICENSE.md).

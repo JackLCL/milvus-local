@@ -60,7 +60,7 @@ esac
         self.assertEqual(list(self.stage.iterdir()), [])
         self.assertFalse((self.home / ".local/bin/milvus").exists())
 
-    def quickstart(self, *args):
+    def quickstart(self, *args, fail_port=False):
         # Exercise a successful installation without the full release binary.
         installer = self.home / "install.sh"
         pin = hashlib.sha256(installer.read_bytes()).hexdigest()
@@ -71,10 +71,24 @@ echo 'exit 0' >> "$HOME/.local/bin/milvus"
 chmod 700 "$HOME/.local/bin/milvus"
 if [[ ${!#} == --json ]]; then echo '{"ready":true}'; fi
 """)
+        if fail_port:
+            with installer.open("a") as fixture:
+                fixture.write('echo "Milvus Local [port_unavailable] Port busy. Retry with '
+                              'MILVUS_LOCAL_PORT=auto milvus --json" >&2\nexit 7\n')
         script = SCRIPT.replace(pin, hashlib.sha256(installer.read_bytes()).hexdigest())
         return subprocess.run(["bash", "-s", "--", *args], input=script,
-                              env=self.env, cwd=self.home, text=True, check=True,
+                              env=self.env, cwd=self.home, text=True, check=not fail_port,
                               capture_output=True, timeout=10)
+
+    def test_busy_port_retry_works_without_path_and_keeps_exit_code(self):
+        self.tool("milvus", 'touch "$HOME/executed"')
+        result = self.quickstart(fail_port=True)
+        self.assertEqual(result.returncode, 7)
+        self.assertIn("[port_unavailable]", result.stderr)
+        retry = result.stderr.split("Retry with ")[1].strip()
+        self.assertEqual(retry, "MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus")
+        subprocess.run(["bash", "-ec", retry], env=self.env, check=True)
+        self.assertFalse((self.home / "executed").exists())
 
     def test_milvus_on_path(self):
         self.env["PATH"] += f":{self.home}/.local/bin"
