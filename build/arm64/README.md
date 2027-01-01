@@ -8,7 +8,7 @@ Use a Linux x86-64 build host. The reference environment uses Ubuntu 20.04, GCC 
 
 1. Supply the 92 files in `manifest.json` as a flat directory named `parts`. For an independent packaging check, extract these from an authenticated, already expanded Linux ARM64 executable. The split command checks its SHA-256 before writing any files.
 2. Supply the 14 Ubuntu packages named in `cross.lock` and `target.lock` in `debs`. The optional fetch command uses official Ubuntu mirrors. If a revision has rotated off the mirror, obtain that exact package from a trusted archive and check its digest. Packages are extracted locally. No installation or maintainer scripts are required.
-3. Run the build offline. The build directory must not exist beforehand. The output is `out/install.run`, and `out/milvus` is the expanded single file. Set `WORKERS=1` to reduce peak build memory.
+3. Run the build offline. The build directory must not exist beforehand. The build produces the original `out/install.run`, the self-installing `out/milvus-arm64.run` and the identical expanded executable `out/milvus`. Use the full repository checkout for the shared installer header. Set `WORKERS=1` to reduce peak build memory.
 
 ```sh
 cd build/arm64

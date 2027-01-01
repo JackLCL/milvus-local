@@ -95,11 +95,25 @@ static int extract(FILE *in, const char *name, const uint8_t expected[32]) {
     return unlink(tmp) || !won_elsewhere;
 }
 
+#ifdef MILVUS_DIRECT_RUN
+#include "direct.h"
+#endif
+
 int main(int argc, char **argv) {
+#ifdef MILVUS_DIRECT_RUN
+    if (argc > 2 || (argc == 2 && argv[1][0] == '-')) {
+        int help = argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"));
+        fprintf(help ? stdout : stderr,
+                "Run without arguments to install and start Milvus Local.\n"
+                "Pass an output file to extract without starting.\n");
+        return help ? 0 : 2;
+    }
+#else
     if (argc != 2) {
         fputs("usage: archive <output-file>\n", stderr);
         return 2;
     }
+#endif
     OPENSSL_cpuid_setup();
     FILE *in = fopen("/proc/self/exe", "rb");
     uint8_t want[64];
@@ -108,6 +122,9 @@ int main(int argc, char **argv) {
         fputs("archive integrity check failed\n", stderr);
         return 1;
     }
+#ifdef MILVUS_DIRECT_RUN
+    if (argc == 1) return install_and_start(in, want + 32);
+#endif
     char *name = destination(argv[1]);
     if (!name) {
         fputs("expected an existing, owned, non-shared directory without symlinks\n", stderr);

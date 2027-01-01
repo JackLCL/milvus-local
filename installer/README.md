@@ -10,6 +10,8 @@ Once the server is ready, `milvus` and `milvus status` show the active address.
 ✓ Milvus is ready at http://127.0.0.1:19530
 ```
 
+For a manual or offline installation, [download a single self-installing file](../release/README.md#manual-and-offline-installation). The manual installer uses the same executable location and shell setup as the quickstart.
+
 ## Use the milvus command
 
 The installer puts the executable in `~/.local/bin`. If your shell already searches this directory, you can start or reuse the server with one word.
@@ -96,7 +98,7 @@ coreutils, curl and OpenSSL. No existing service or account is required.
 bash out/install.sh --json
 ```
 
-The installer uses the sibling `milvus-local-v3.0.8-local.3-linux-amd64.run`.
+The generated shell installer uses the sibling `milvus-local-v3.0.8-local.3-linux-amd64.run`.
 Builds also keep the short local name `milvus.run` as a hard link. Local
 directories with only the short name still work. A different local release
 directory can be passed with `--source /absolute/path/to/release`.

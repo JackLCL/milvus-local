@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-if [[ $# != 2 ]]; then echo "usage: $0 SRC NEW-DIRECTORY" >&2; exit 2; fi
+direct=()
+if [[ ${3:-} == --direct ]]; then
+    direct=(-DMILVUS_DIRECT_RUN -I"$(cd "$(dirname "$0")" && pwd -P)")
+    set -- "$1" "$2"
+fi
+if [[ $# != 2 ]]; then echo "usage: $0 SRC NEW-DIRECTORY [--direct]" >&2; exit 2; fi
 src=$(realpath "$1")
 out=$(realpath -m -s "$2")
 mkdir -- "$out"
@@ -24,7 +29,7 @@ ar x "$sys/libcrypto.a" sha256.o sha256-x86_64.o x86_64cpuid.o
 libraries=("$sys/liblzma.a" sha256.o sha256-x86_64.o x86_64cpuid.o "$lib/libc.a" -lgcc "$lib/crtn.o")
 offset=0
 for i in 1 2 3; do
-    "${cc[@]}" -DPAYLOAD_OFFSET="$offset" -c "$src/self.c" -o self.o
+    "${cc[@]}" "${direct[@]}" -DPAYLOAD_OFFSET="$offset" -c "$src/self.c" -o self.o
     "${ld[@]}" self.o "${libraries[@]}" -o stub
     length=$(stat -c%s stub)
     if [[ "$offset" == "$length" ]]; then break; fi

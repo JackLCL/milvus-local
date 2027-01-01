@@ -29,7 +29,28 @@ Stop with `milvus stop` · [Shell setup](installer/README.md#use-the-milvus-comm
 
 [![Install Milvus Local on Linux, check its status, stop it and start it again.](docs/milvus-local-demo.gif)](docs/milvus-local-quickstart.mp4)
 
-[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) · [Verify signatures](release/signing/README.md)
+[Watch the short demo](docs/milvus-local-quickstart.mp4) · [Download for Linux](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) · [Verify signatures](release/signing/README.md)
+
+<details>
+<summary><strong>Manual installation</strong></summary>
+
+Download and [verify](release/signing/README.md#verify-a-manual-download) one installer. Run it in your download directory.
+
+**[Linux x86-64](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-amd64.run)**
+
+```bash
+chmod +x milvus-amd64.run && ./milvus-amd64.run
+```
+
+**[Linux ARM64](https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.3.linux.1/milvus-arm64.run)**
+
+```bash
+chmod +x milvus-arm64.run && ./milvus-arm64.run
+```
+
+The installer starts Milvus automatically. You can delete the `.run` file. Next time, use `milvus`. If needed, follow the printed [PATH hint](installer/README.md#use-the-milvus-command).
+
+</details>
 
 ## Try a vector search
 
@@ -141,7 +162,7 @@ See the [configuration guide](docs/configuration.md) for a working YAML example,
 
 ## Runtime footprint
 
-| Linux architecture | Download | Installed executable |
+| Linux architecture | Quickstart download | Installed executable |
 |---|---:|---:|
 | x86-64 | 89.79 MB | 621.62 MB |
 | ARM64 | 88.95 MB | 546.72 MB |

@@ -59,6 +59,8 @@ def seal(directory, target):
     package = stub + hashlib.sha256(payload).digest() + payload
     check(package, LOCK["installer"])
     write(target, package)
+    direct = (directory / "direct/stub").read_bytes()
+    write(target.with_name("milvus-arm64.run"), direct + package[len(stub):])
 
 
 if __name__ == "__main__":

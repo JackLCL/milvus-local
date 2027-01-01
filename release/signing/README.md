@@ -2,11 +2,11 @@
 
 These tools cover Milvus Local v3.0.8-local.3. The standard installer checks package bytes using its embedded digest. Strict verification also checks who authorized those bytes and which source revision contained the release policy.
 
-## Verify before installing
+## Verify the curl installation
 
 Start in a source checkout you trust independently. Obtain the full 40-character release commit from a trusted maintainer channel or independently reviewed Git history. Check that your verifier comes from that revision. Never execute verification code or import a root of trust supplied with unverified downloads.
 
-For the optional strict path use Bash 4+, standard GNU tools, curl, and a trusted GitHub CLI. We checked the CLI verification flags with an independently signed test fixture on gh 2.91.0 and 2.106.0. Set `TRUSTED_COMMIT` to that full commit and run one command.
+For the optional strict path use Bash 4+, standard GNU tools, curl, and a trusted GitHub CLI. We checked the CLI verification flags with an independently signed test fixture on gh 2.91.0 and 2.106.0. Set `TRUSTED_COMMIT` to the original `v3.0.8-local.3` commit and run one command.
 
 ```bash
 bash release/signing/install-strict.sh "$TRUSTED_COMMIT" --json
@@ -16,9 +16,23 @@ The command chooses the installer and self-extracting package for the host CPU. 
 
 ## Verify a manual download
 
-The [Linux downloads](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) and [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) contain identical `.run` files. The downloads page lists both package hashes in a convenience `SHA256SUMS` extracted from the signed `SHA256SUMS.all`. The archive preserves its original `SHA256SUMS` for the x86-64 installer and package. **Keep the two checksum files in separate directories.**
+The [manual installers](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux.1) have a separate attestation for the new launchers. The database executable inside each package is unchanged. Use a trusted checkout of `v3.0.8-local.3.linux.1` and its independently reviewed 40-character commit as `INSTALLER_COMMIT`. With an authenticated GitHub CLI, run the command for your file before launching it.
 
-Use the trusted checkout and `TRUSTED_COMMIT` described above. Put your downloaded `.run` in a new directory named by `DIST`. From the signed archive, add `SHA256SUMS`, `SHA256SUMS.all`, `bundle.jsonl` and the installer for your CPU to that directory. Run the matching command from the checkout.
+```bash
+bash release/signing/verify-linux.sh "$HOME/Downloads/milvus-amd64.run" "$INSTALLER_COMMIT"
+```
+
+```bash
+bash release/signing/verify-linux.sh "$HOME/Downloads/milvus-arm64.run" "$INSTALLER_COMMIT"
+```
+
+The same command accepts the release's `SHA256SUMS`. For offline use, transfer the verified installer or set `MILVUS_INSTALLER_BUNDLE` to the attestation bundle and `MILVUS_TRUSTED_ROOT` to the independently refreshed root described below. To check file integrity alone, put the matching `SHA256SUMS` beside your installer and run `sha256sum --check --ignore-missing SHA256SUMS` in that directory.
+
+### Verify an original versioned extractor
+
+The [original Linux packages](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3.linux) and [signed archive](https://github.com/JackLCL/milvus-local/releases/tag/v3.0.8-local.3) contain the long, versioned filenames used by the curl and strict installers. Keep the archive's original `SHA256SUMS` separate from the new download checksums.
+
+Use the original trusted checkout and `TRUSTED_COMMIT` described above. Put your downloaded `.run` in a new directory named by `DIST`. From the signed archive, add `SHA256SUMS`, `SHA256SUMS.all`, `bundle.jsonl` and the installer for your CPU to that directory. Run the matching command from the checkout.
 
 ```bash
 # Linux x86-64 with install.sh
@@ -58,13 +72,13 @@ The verifier requires the pinned repository, numeric repository and owner IDs, p
 
 ### Publish the Linux downloads
 
-Keep the signed archive intact. The versioned launcher, strict verifier and optional language downloads use its original URLs. After signature verification, export the two packages and their checksums into a new directory from the complete archive.
+Keep the signed archive and original Linux downloads intact. Build the two manual installers from the installer revision. Check the approved digests in `release/linux-installers.sha256` and run the staging command against the complete original archive.
 
 ```bash
-bash release/stage-linux.sh "$DIST" "$TRUSTED_COMMIT" "$NEW_DIRECTORY"
+bash release/stage-linux.sh "$DIST" "$TRUSTED_COMMIT" "$AMD64_RUN" "$ARM64_RUN" "$NEW_DIRECTORY"
 ```
 
-Publish only these three files on the Linux download page. For this preview, `v3.0.8-local.3.linux` points to the same commit as the signing tag `v3.0.8-local.3`. Keep both tags fixed. Download both packages again and verify each against the original attestation before linking the page from the quickstart.
+The script verifies the original attestation, compares the full compressed payloads and checks the reviewed hashes. Stage only the two short filenames and `SHA256SUMS` in a prerelease draft. Pushing the reviewed `v3.0.8-local.3.linux.1` tag triggers the [installer signing workflow](../../.github/workflows/linux-installers.yml). Verify all three files against that attestation before publication. Keep the original release tag fixed.
 
 ## Tests and evidence
 
@@ -77,6 +91,12 @@ These offline tests require Python 3.9+ and jq. They simulate transport and GitH
 
 ```bash
 bash release/signing/test-gh.sh "$CLI_FIXTURES" "$MILVUS_TRUSTED_ROOT"
+```
+
+On each matching Linux host, exercise the verified manual installer in an isolated home.
+
+```bash
+bash installer/test-direct.sh "$VERIFIED_RUN"
 ```
 
 After actual publication, run the following from a trusted checkout on a clean Linux x86-64 host with Python 3.9+, curl, GNU tools and gh. Use a new output directory.

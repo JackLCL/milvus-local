@@ -1,0 +1,63 @@
+name: Verify and attest the Linux installers
+on:
+  push:
+    tags: [v3.0.8-local.3.linux.1]
+
+permissions: {}
+
+jobs:
+  attest:
+    if: github.repository == 'JackLCL/milvus-local' && github.repository_id == '1519140513' && github.repository_owner_id == '53512883' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # Required to read an unpublished draft.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check all three draft files against the approved digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,tagName,assets |
+            jq -e --arg tag "$GITHUB_REF_NAME" '
+              .isDraft and .isPrerelease and .tagName == $tag and
+              ((.assets | map(.name) | sort) == ["SHA256SUMS","milvus-amd64.run","milvus-arm64.run"]) and
+              all(.assets[]; .state == "uploaded" and .size > 0 and .size < 90000000)'
+          dist="$RUNNER_TEMP/packages"
+          gh release download "$GITHUB_REF_NAME" --dir "$dist"
+          cmp release/linux-installers.sha256 "$dist/SHA256SUMS"
+          cd "$dist"
+          sha256sum milvus-amd64.run milvus-arm64.run | cmp - SHA256SUMS
+          cat SHA256SUMS > "$RUNNER_TEMP/subjects"
+          sha256sum SHA256SUMS >> "$RUNNER_TEMP/subjects"
+      - name: Sign verification of the external builds
+        id: sign
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/subjects
+          create-storage-record: false
+          predicate-type: https://github.com/JackLCL/milvus-local/releases/attestation/v1
+          predicate: |
+            {
+              "kind": "verified-release",
+              "build": "external-build",
+              "manifest": "SHA256SUMS",
+              "tag": "${{ github.ref_name }}",
+              "releaseCommit": "${{ github.sha }}"
+            }
+      - name: Check the signed packages and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MILVUS_INSTALLER_BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: |
+          for file in "$RUNNER_TEMP/packages/"*; do
+            bash release/signing/verify-linux.sh "$file" "$GITHUB_SHA"
+          done

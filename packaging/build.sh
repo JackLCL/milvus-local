@@ -20,7 +20,8 @@ export C2_XZ_CACHE=$root/.cache/streams
 mkdir -p "$C2_XZ_CACHE"
 "$py" -B "$root/packaging/pack.py" "$root/out/milvus" "$PWD"
 ./milvus.run "$tmp/verify"
+./milvus-amd64.run "$tmp/verify"
 cmp "$tmp/verify" "$root/out/milvus"
-mv -f milvus.run release.json "$root/out/"
+mv -f milvus.run milvus-amd64.run release.json "$root/out/"
 cd "$root/out"
-sha256sum milvus.run milvus >SHA256SUMS
+sha256sum milvus.run milvus milvus-amd64.run >SHA256SUMS

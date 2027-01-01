@@ -4,6 +4,8 @@ Run this recipe in a clean [v3.0.8-local.3 checkout](https://github.com/JackLCL/
 
 The default source profile still uses the official CPU image. This optional recipe targets the **89,793,728-byte** download. It recompiles the Go server, CLI, loader stub and compression streams. It takes four specific prebuilt shared libraries as a separate build input. No database executable, Git checkout or source cache belongs in that input.
 
+To also produce `out/milvus-amd64.run`, run this recipe from the [manual installer revision](https://github.com/JackLCL/milvus-local/tree/v3.0.8-local.3.linux.1) with the same inputs. The build keeps the original `out/milvus.run` for the curl installer and adds a self-installing launcher over the same compressed payload.
+
 ## Prepare the inputs
 
 Use a trusted checkout containing this recipe and the source files pinned in [SOURCE.sha256](SOURCE.sha256). The base revision is [0b8a07b](https://github.com/JackLCL/milvus-local/tree/0b8a07b75dc6a9dd2f1285b71f9ee539867418ff). In a separate checkout of that revision run `bash build/native.sh` with the [documented toolchain](../../BUILD.md). Keep these three files from its `.cache/download` directory.
