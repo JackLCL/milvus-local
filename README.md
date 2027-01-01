@@ -2,19 +2,11 @@
 
 ## Install and start
 
-**Linux x86-64** (`x86_64`, 89.79 MB)
-
 ```bash
-curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/JackLCL/milvus-local/main/install-linux.sh | bash
 ```
 
-**Linux ARM64** (`aarch64`, 88.91 MB)
-
-```bash
-curl -fsSL https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2/install-arm64.sh | bash
-```
-
-Choose the command that matches `uname -m`. The installer verifies the download, installs `~/.local/bin/milvus` and starts the service. When `Ready` is `true`, connect to `http://127.0.0.1:19530`.
+The installer detects your Linux CPU architecture and downloads only the matching package, **x86-64** (89.79 MB) or **ARM64** (88.91 MB). It verifies the download, installs `~/.local/bin/milvus` and starts the service. When `Ready` is `true`, connect to `http://127.0.0.1:19530`.
 
 Milvus Local runs a persistent vector database in one process. Apps and agents can share it without Docker or separate etcd and object storage services.
 
