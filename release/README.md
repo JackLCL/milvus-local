@@ -1,10 +1,12 @@
-# Linux developer preview
+# Milvus Local for Linux
 
 Milvus Local v3.0.8-local.3 runs Milvus 3.0.8 in one process. The [one-command installer](../README.md#install-and-start) selects the Linux package for your CPU, verifies it and starts Milvus on localhost.
 
 ## System requirements
 
-****For a quick test, start with 1 vCPU, 1 GB RAM and 1 GB of free disk space.**** This is the smallest configuration we tested for a fresh install and the [two-vector search](../README.md#try-a-vector-search). The disk budget includes the installer, executable, data and logs on an existing Linux system. Allow extra space for indexes, additional data, optional resources and upgrades. See [how we tested](../docs/measurements.md#smallest-tested-configuration).
+**Recommended minimum**<br>1 vCPU · 1 GB RAM · 1 GB free disk
+
+This recommendation covers a fresh install and the [quickstart](../README.md#try-a-vector-search) on an existing Linux system. The free disk space includes the installer, executable, data and logs. Allow more memory and disk space as your collections and indexes grow. See [resource measurements](../docs/measurements.md#smallest-tested-configuration).
 
 - **Platform** — Linux x86-64 or ARM64 with 4 KiB pages. Check `uname -sm` and `getconf PAGESIZE` (expect `4096`). On Apple Silicon, use a Linux VM with 4 KiB pages. Both packages target Linux.
 - **Installation** — For the online installer use Bash, curl, standard GNU utilities, SHA-256 via `sha256sum` or OpenSSL, and HTTPS access to GitHub. A verified [manual installer](#manual-and-offline-installation) also works offline.

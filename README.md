@@ -4,7 +4,7 @@
 
 Run the Milvus vector database locally.<br>**Under 90 MB to download.**
 
-Tested on [**1 vCPU · 1 GB RAM · 1 GB free disk**](release/README.md#system-requirements "Smallest tested configuration for the quickstart")
+**Recommended minimum**<br>[1 vCPU · 1 GB RAM · 1 GB free disk](release/README.md#system-requirements)
 
 ## Install and start
 
