@@ -2,7 +2,40 @@
 
 Run the database and the [REST example](../README.md#check-with-curl) with Bash and curl. No Python environment, Docker daemon or compiler is required.
 
-The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. Use `~/.local/bin/milvus` to start it again.
+The [quickstart](../README.md#install-and-start) uses [install-linux.sh](../install-linux.sh) to detect Linux x86-64 or ARM64. It checks the SHA-256 of the selected release installer before running it. The release installer checks the package and the extracted executable. A successful start prints the endpoint and readiness.
+
+```text
+Endpoint  http://127.0.0.1:19530
+Ready     true
+```
+
+## Use the milvus command
+
+The installer puts the executable in `~/.local/bin`. If your shell already searches this directory, you can start or reuse the server with one word.
+
+```bash
+milvus
+```
+
+If you see `milvus: command not found`, run this in your current Bash or Zsh terminal.
+
+```bash
+export PATH="$PATH:$HOME/.local/bin"
+```
+
+For future terminals, add the same line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh) if your shell does not already add the directory at login. The installer runs in a child shell and leaves your shell profiles unchanged.
+
+If another program uses the same name, check `type -a milvus` and use `~/.local/bin/milvus` explicitly for Milvus Local.
+
+```bash
+milvus status   # Check readiness and the endpoint
+milvus stop     # Stop and keep your data
+milvus          # Start again
+```
+
+For scripts, `milvus status --json` returns `ready`, `uri` and `pid`. You can also call the absolute path in the installer's `cli` field.
+
+## Install from a script
 
 For automation, enable pipeline error handling and read `ready`, `uri` and `cli` from the JSON output.
 
@@ -17,7 +50,7 @@ Run `python3 -IBS installer/test_linux.py` from the repository root to test arch
 
 ## Choose a port and data directory
 
-The default address for a new instance is `http://127.0.0.1:19530`. If the port is occupied, run `MILVUS_LOCAL_PORT=auto ~/.local/bin/milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Before trying another version, back up your data and use a separate account for the preview.
+The default address is `http://127.0.0.1:19530`. Your data stays in `~/.milvus/data` across restarts. If the port is occupied, run `MILVUS_LOCAL_PORT=auto milvus --json` and use the returned `uri` for the SDK and the REST API. Milvus Local remembers the selected port. To use a separate data directory, set `MILVUS_LOCAL_HOME` to a private absolute path before starting the instance and keep it set for subsequent commands. Before trying another version, back up your data and use a separate account for the preview.
 
 ## Build from source on Linux x86-64
 
@@ -89,6 +122,6 @@ Always obtain the script itself from a trusted source.
 
 An exact, user-owned, private executable is reused without downloading the package again. The
 installer refuses conflicting files, symlinks and writable shared directories.
-It never updates shell profiles. Run `~/.local/bin/milvus status --json` and
-`~/.local/bin/milvus stop --json` to inspect or stop the service. The default
+It never updates shell profiles. Run `milvus status --json` and
+`milvus stop --json` to inspect or stop the service. The default
 data home is `~/.milvus`. Omit `--json` for human-readable output.

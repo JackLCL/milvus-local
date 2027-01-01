@@ -7,7 +7,7 @@ Milvus Local fetches the Lingua model when an analyzer first requests it. Ordina
 For an offline x86-64 instance, place the verified `lingua-3.0.8-amd64.bin` beside the installed `milvus` executable or set an explicit URL before starting the server. For example, if the model is in `/mnt/mirror`, start a stopped instance with the following command.
 
 ```bash
-MILVUS_LOCAL_LINGUA_URL=file:///mnt/mirror/lingua-3.0.8-amd64.bin ~/.local/bin/milvus
+MILVUS_LOCAL_LINGUA_URL=file:///mnt/mirror/lingua-3.0.8-amd64.bin milvus
 ```
 
 A running server reads its configuration at startup. Restart it to apply changes. The x86-64 installer uses `--source` to find the package. To switch model mirrors, set `MILVUS_LOCAL_LINGUA_URL`.

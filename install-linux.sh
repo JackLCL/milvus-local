@@ -12,6 +12,19 @@ fail() {
     exit 1
 }
 
+# The piped installer runs in a child shell. Check the command the user
+# would get without modifying their PATH or shell startup files.
+command_hint() {
+    local cli
+    if ! cli=$(command -v milvus); then
+        printf '%s\n' 'To use milvus in this terminal, run' '  export PATH="$PATH:$HOME/.local/bin"'
+    elif [[ $cli -ef "$HOME/.local/bin/milvus" ]]; then
+        printf '%s\n' "Next time, just run 'milvus'."
+    else
+        printf '%s\n' 'Another command is named milvus. Use ~/.local/bin/milvus for Milvus Local.'
+    fi
+}
+
 main() {
     local release='https://github.com/JackLCL/milvus-local/releases/download/v3.0.8-local.2'
     local json=0 arg installer expected digest
@@ -52,6 +65,7 @@ main() {
 
     # A saved x86-64 installer otherwise looks for the package beside itself.
     bash "$script" --source "$release" "$@"
+    if [[ $json == 0 ]]; then command_hint >&2; fi
 }
 
 main "$@" </dev/null
